@@ -6,7 +6,8 @@
 <title>Para mi Princesa</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;overscroll-behavior:none;background:radial-gradient(ellipse at 50% 40%,#1a0f05 0%,#070402 55%,#000 100%)}
-  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.6s ease}
+  #gl.listo{opacity:1}
   #gl:active{cursor:grabbing}
   #izq,#der{position:fixed;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;box-sizing:border-box}
   #izq>*,#der>*{pointer-events:auto}
@@ -489,13 +490,14 @@ function buildScene(scale) {
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const norm = (v, fb = [0, 0, 1]) => { const l = Math.hypot(v[0], v[1], v[2]); return l < 1e-9 ? fb : [v[0] / l, v[1] / l, v[2] / l]; };
   const cnt = k => Math.max(1, Math.round(k * scale));
+  const cntF = k => Math.max(1, Math.round(k * Math.min(scale, 1)));   // pelitos, hilos y jarrón no se densifican
 
   const PTS = [], LINES = [], HAIRS = [], GLASS = [], PLANTS = [], samples = [];
   function put(arr, p, c, n, flor, rig, seed, tipo) {
     arr.push(p[0], p[1], p[2], clamp(c[0]), clamp(c[1]), clamp(c[2]), n[0], n[1], n[2], flor, clamp(rig), seed, tipo);
   }
   function point(p, c, n, flor, rig, tipo, every, seed) {
-    const sh = rnd(0.86, 1.12);
+    const sh = rnd(0.94, 1.06);   // poca variación entre vecinos: superficie pareja
     put(PTS, p, mul(c, sh), norm(n), flor, rig, seed === undefined ? rand() : seed, tipo);
     if (every && rand() * every < 1) samples.push(PTS.length - STRIDE);
   }
@@ -547,8 +549,10 @@ function buildScene(scale) {
     };
     for (let i = 0; i < o.n; i++) {
       // ~28 % de los puntos en el borde: contorno nítido de cada pétalo
-      const edge = rand() < 0.17, u = Math.pow(rand(), 0.9);
-      const v = edge ? (rand() < 0.5 ? -1 : 1) * rnd(0.96, 1) : rnd(-1, 1);
+      // reparto uniforme (secuencia R2) en vez de azar puro: sin grumos ni huecos
+      const ru = (0.5 + i * 0.7548776662) % 1, rv = (0.5 + i * 0.5698402910) % 1;
+      const edge = rand() < 0.17, u = Math.pow(ru, 0.9);
+      const v = edge ? (rv < 0.5 ? -1 : 1) * (0.96 + 0.04 * ((rv * 2) % 1)) : rv * 2 - 1;
       let P = f(u, v); const n = surfNormal(f, u, v, [0, 0, 1]);
       if (o.tipo === 1) {   // volumen carnoso: cara superior e inferior, más grueso en el centro
         const th = 0.06 * o.L * Math.sqrt(Math.max(0, 1 - v * v)) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.6)), 0.7);
@@ -590,7 +594,7 @@ function buildScene(scale) {
       c = mix(c, [0.88, 0.52, 0.08], smooth(0.8, 0.98, q));
       c = mix(c, [0.26, 0.36, 0.10], (1 - open) * 0.7);
       point(fr.pt([x, y, h]), c, fr.dir([0.2 * x / R, 0.2 * y / R, 1]), fl, 1, 0, 0);   // sin hilos sobre el disco
-      if (q > 0.8 && rand() < 0.18 * open) {
+      if (q > 0.8 && rand() < 0.18 * open / Math.max(1, scale)) {   // mismos pelitos con cualquier densidad
         const p = fr.pt([x, y, h]), tip = fr.pt([x * 1.04, y * 1.04, h + 0.035 * R]);
         hair(p, tip, [0.85, 0.5, 0.08], [1, 0.85, 0.3], fr.dir([0, 0, 1]), fl, 1, 0);
       }
@@ -617,7 +621,7 @@ function buildScene(scale) {
     layers.forEach((ly, li) => { for (let k = 0; k < ly.count; k++) {
       const cup = li === 0 ? rnd(0.03, 0.05) + (k % 3) * 0.06 : rnd(0.27, 0.31);   // vecinos traseros a distinta altura
       petal(fr, fl, { id: li * 21 + k, A: ly.off + k * TAU / ly.count + rnd(-0.03, 0.03), R0: R * 0.9, L: ly.L * rnd(0.94, 1.05), W: ly.L * rnd(0.23, 0.258),
-        cup, droop: rnd(-0.3, -0.2), tw: rnd(-0.15, 0.15), z: ly.z, n: cnt(800), hairs: cnt(120),
+        cup, droop: rnd(-0.3, -0.2), tw: rnd(-0.15, 0.15), z: ly.z, n: cnt(800), hairs: cntF(120),
         c0: ly.c0, c1: ly.c1, c2: ly.c2, tipo: 1 });
     } });
   }
@@ -634,7 +638,7 @@ function buildScene(scale) {
       const p = add(c, mul(n, r));
       const col = mix([0.18, 0.34, 0.08], [0.32, 0.50, 0.15], 0.5 + 0.5 * Math.sin(th * 7 + t * 5));
       point(p, col, n, fl, t, 0, 40);
-      if (i % 7 === 0) hair(p, add(p, add(mul(n, rnd(0.01, 0.025)), mul(T, 0.006))), [0.40, 0.55, 0.25], [0.75, 0.82, 0.6], n, fl, t, 0);
+      if (rand() * Math.max(1, scale) < 1 / 7) hair(p, add(p, add(mul(n, rnd(0.01, 0.025)), mul(T, 0.006))), [0.40, 0.55, 0.25], [0.75, 0.82, 0.6], n, fl, t, 0);
     }
     return { at: bez, tan };
   }
@@ -667,8 +671,9 @@ function buildScene(scale) {
     // limbo acorazonado con borde dentado, nervios claros y ondulación (forma en leafShape)
     const N = cnt(2600 * L / 0.6);
     for (let i = 0; i < N; i++) {
-      const edge = rand() < 0.16, u = rand();
-      const v = edge ? (rand() < 0.5 ? -1 : 1) * rnd(0.96, 1) : rnd(-1, 1), av = Math.abs(v);
+      const ru = (0.5 + i * 0.7548776662) % 1, rv = (0.5 + i * 0.5698402910) % 1;   // reparto uniforme (R2)
+      const edge = rand() < 0.16, u = ru;
+      const v = edge ? (rv < 0.5 ? -1 : 1) * (0.96 + 0.04 * ((rv * 2) % 1)) : rv * 2 - 1, av = Math.abs(v);
       const nl = surfNormal(f, u, v, [0, 0, 1]);
       const n = add(add(mul(d, nl[0]), mul(sideV, nl[1])), mul(up, nl[2]));
       let c = mix([0.10, 0.27, 0.06], [0.22, 0.44, 0.11], 0.3 + 0.5 * rand() * (1 - av));
@@ -737,17 +742,17 @@ function buildScene(scale) {
   };
   const VASE = { y0: VK[0][0], y1: VK[VK.length - 1][0], waterY: -2.55, profile };
   function glass(p, c, n, tipo, seed) { put(GLASS, p, c, norm(n), 0, 0, seed, tipo); }
-  for (let i = 0; i < cnt(9000); i++) {              // pared (exterior e interior)
+  for (let i = 0; i < cntF(9000); i++) {              // pared (exterior e interior)
     const k = rand() * (VT.length - 1), a = VT[Math.floor(k)], b = VT[Math.min(VT.length - 1, Math.floor(k) + 1)], f = k % 1;
     const y = a[0] + (b[0] - a[0]) * f, r0 = a[1] + (b[1] - a[1]) * f, dr = (b[1] - a[1]) / Math.max(1e-6, b[0] - a[0]);
     const r = rand() < 0.6 ? r0 : r0 - 0.012, th = rnd(0, TAU);
     glass([r * Math.cos(th), y, r * Math.sin(th)], [0.75, 0.88, 1.0], [Math.cos(th), -dr, Math.sin(th)], 4, rand());
   }
-  for (let i = 0; i < cnt(2600); i++) {              // superficie del agua (semilla ≥ 1: destellos)
+  for (let i = 0; i < cntF(2600); i++) {              // superficie del agua (semilla ≥ 1: destellos)
     const rr = Math.sqrt(rand()), r = (profile(VASE.waterY) - 0.02) * rr, th = rnd(0, TAU);   // semilla = 1 + radio relativo
     glass([r * Math.cos(th), VASE.waterY, r * Math.sin(th)], [0.6, 0.82, 1.0], [0, 1, 0], 5, 1 + Math.min(rr, 0.999));
   }
-  for (let i = 0; i < cnt(2200); i++) {              // volumen del agua (semilla < 1)
+  for (let i = 0; i < cntF(2200); i++) {              // volumen del agua (semilla < 1)
     const y = rnd(VASE.y0 + 0.02, VASE.waterY - 0.01), r = (profile(y) - 0.025) * Math.sqrt(rand()), th = rnd(0, TAU);
     glass([r * Math.cos(th), y, r * Math.sin(th)], [0.22, 0.42, 0.68], [0, 1, 0], 5, rand());
   }
@@ -758,7 +763,7 @@ function buildScene(scale) {
     const k = key(Math.floor(PTS[idx] / G), Math.floor(PTS[idx + 1] / G), Math.floor(PTS[idx + 2] / G));
     if (!grid.has(k)) grid.set(k, []); grid.get(k).push(idx);
   }
-  const want = cnt(5000);
+  const want = cntF(5000);
   let made = 0, guard = 0;
   while (made < want && guard++ < want * 40) {
     const a = samples[rand() * samples.length | 0];
@@ -1231,13 +1236,15 @@ function MotorLofi() {
 })();
 </script>
 <script>
-(function girasoles() {
+// Se construye después de pintar textos y paneles: el ramo (≈800 000 puntos) entra con un fundido.
+setTimeout(function girasoles() {
 const cv = document.getElementById('gl');
 const gl = cv.getContext('webgl', { antialias: true, alpha: false });
 if (!gl) { cv.style.display = 'none'; return; }
 
 const MOVIL = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || Math.min(screen.width, screen.height) < 700;
-const ESCALA = MOVIL ? 0.4 : 1;
+const ESCALA = MOVIL ? 0.75 : 2.8;                       // densidad de puntos (alta resolución)
+const FINO = Math.sqrt((MOVIL ? 0.4 : 1) / ESCALA) * 0.85;   // puntos más pequeños en proporción a la densidad
 const scene = buildScene(ESCALA);
 const PLANTS = scene.PLANTS, NP = PLANTS.length;
 
@@ -1333,16 +1340,17 @@ void main() {
   vA = uAlpha;
 }`;
 const FS = HP + PACK + `
-uniform sampler2D uShadow; uniform float uTexel, uSBias;
+uniform sampler2D uShadow; uniform float uTexel, uSBias, uPt;
 varying vec3 vAmb, vDir, vSh; varying float vA;
 float tap(vec2 o) { return vSh.z - uSBias > unpackD(texture2D(uShadow, vSh.xy + o * uTexel)) ? 0.0 : 1.0; }
 void main() {
+  if (uPt > 0.5) { vec2 pc = gl_PointCoord - 0.5; if (dot(pc, pc) > 0.25) discard; }   // puntos redondos
   float s = 0.25 * (tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0)) + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0)));
   gl_FragColor = vec4(min(vAmb + vDir * mix(0.3, 1.0, s), vec3(1.0)), vA);
 }`;
 function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 const UNIS = ['uR', 'uT', 'uGust', 'uBase', 'uHead', 'uSway', 'uLc', 'uLx', 'uLy', 'uCen',
-  'uSPs', 'uGlow', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uYOff', 'uShadow', 'uTexel', 'uSBias', 'uWaterY', 'uC'];
+  'uSPs', 'uGlow', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uYOff', 'uShadow', 'uTexel', 'uSBias', 'uWaterY', 'uC', 'uPt'];
 function program(vs, fs) {
   const p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
@@ -1427,7 +1435,7 @@ function render(t, R) {
   gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   if (SOMBRAS) {
     common(SOM, t, R, cen);
-    gl.uniform1f(SOM.U.uSPs, SM / 6.8 * (MOVIL ? 0.02 : 0.013));
+    gl.uniform1f(SOM.U.uSPs, SM / 6.8 * (MOVIL ? 0.02 : 0.013) * FINO);
     bind(B.pts, SOM.loc); gl.drawArrays(gl.POINTS, 0, B.pts.n);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
@@ -1444,16 +1452,18 @@ function render(t, R) {
   gl.uniform2f(U.uC, 2 * lay.cx - 1, 1 - 2 * lay.cy);
   gl.uniform1f(U.uWaterY, scene.VASE.waterY);
   gl.uniform1f(U.uYOff, 0.45);                                  // centro vertical del ramo con jarrón
-  gl.uniform1f(U.uPs, Math.max(1.6, Math.min(cv.height, cv.width * 1.2) / 900 * 2.5) * (MOVIL ? 1.3 : 1));
+  const ps = Math.max(1.6, Math.min(cv.height, cv.width * 1.2) / 900 * 2.5) * (MOVIL ? 1.3 : 1);
+  gl.uniform1f(U.uPs, ps * FINO);
   gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0); gl.uniform1f(U.uGlow, 0);
-  bind(B.pts, PRG.loc); gl.drawArrays(gl.POINTS, 0, B.pts.n);
+  gl.uniform1f(U.uPt, 1); bind(B.pts, PRG.loc); gl.drawArrays(gl.POINTS, 0, B.pts.n); gl.uniform1f(U.uPt, 0);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   gl.uniform1f(U.uAlpha, 0.3); gl.uniform1f(U.uBias, 0.004);
   bind(B.lines, PRG.loc); gl.drawArrays(gl.LINES, 0, B.lines.n);
   gl.uniform1f(U.uAlpha, 0.58); gl.uniform1f(U.uGlow, 0.54);     // fleco luminoso de los pétalos
   bind(B.hairs, PRG.loc); gl.drawArrays(gl.LINES, 0, B.hairs.n);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.uniform1f(U.uAlpha, 0.85); gl.uniform1f(U.uGlow, 0);   // cristal y agua: brillo aditivo
-  bind(B.glass, PRG.loc); gl.drawArrays(gl.POINTS, 0, B.glass.n);
+  gl.uniform1f(U.uPs, ps); gl.uniform1f(U.uPt, 1);   // el jarrón conserva su tamaño de punto
+  bind(B.glass, PRG.loc); gl.drawArrays(gl.POINTS, 0, B.glass.n); gl.uniform1f(U.uPt, 0);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
 
@@ -1485,7 +1495,8 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-})();
+requestAnimationFrame(() => cv.classList.add('listo'));
+}, 60);
 </script>
 </body>
 </html>
