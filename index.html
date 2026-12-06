@@ -707,6 +707,10 @@ function buildScene(scale) {
         const smp = leafSamples(o, dir, L);
         let dmin = 1e9;
         for (const p of smp) {
+          for (const h of CFG) {        // las cabezas: disco de pétalos (radio 2,75 R) con su espesor por delante y por detrás
+            const f = norm(h.face), r = sub(p, h.head), ax = dot(r, f), rad = Math.hypot(...sub(r, mul(f, ax)));
+            dmin = Math.min(dmin, Math.max(rad - 2.75 * h.R, ax - 1.0 * h.R, -0.75 * h.R - ax) - 0.06);
+          }
           for (const q of placed) dmin = Math.min(dmin, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
           for (const q of otros) dmin = Math.min(dmin, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) - 0.04);
         }
