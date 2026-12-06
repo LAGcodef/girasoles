@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Para mi Princesa</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;overscroll-behavior:none;background:radial-gradient(ellipse at 50% 40%,#1a0f05 0%,#070402 55%,#000 100%)}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #gl:active{cursor:grabbing}
+  #izq,#der{position:fixed;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;box-sizing:border-box}
+  #izq>*,#der>*{pointer-events:auto}
+  #titulo{margin:0;font:italic 400 clamp(28px,3.6vw,60px)/1.15 Georgia,'Times New Roman',serif;color:#fff3dc;text-align:center;
+    text-shadow:0 0 22px rgba(255,180,60,.55),0 0 6px rgba(255,210,120,.5);user-select:none;-webkit-user-select:none}
+  #titulo::after{content:'';display:block;margin:.4em auto 0;width:70%;height:1px;background:linear-gradient(90deg,transparent,#e8b84a,transparent)}
+  #frase{margin:0;text-align:center;min-height:2.9em;font:italic clamp(15px,1.1vw + 8px,22px)/1.4 Georgia,'Times New Roman',serif;
+    color:#fff3dc;text-shadow:0 0 12px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.8);touch-action:manipulation;
+    opacity:0;transition:opacity 2.5s ease;user-select:none;-webkit-user-select:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #frase.visible{opacity:.95}
+  #aviso{margin:.9em 0 0;font:italic clamp(12px,.6vw + 8px,16px) Georgia,serif;color:#e8b84a;letter-spacing:.06em;user-select:none;-webkit-user-select:none;
+    animation:latido 2.6s ease-in-out infinite;transition:opacity 1.5s}
+  #aviso.fuera{opacity:0;animation:none}
+  @keyframes latido{0%,100%{opacity:.45}50%{opacity:1}}
+  body.apilado #aviso{margin-top:.4em;font-size:11px}
+  #tocadiscos{display:block;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #calendario{box-sizing:border-box;color:#f3e3c3;font:13px/1 Georgia,'Times New Roman',serif;user-select:none;-webkit-user-select:none;
+    display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+  #calendario .cab{text-align:center;letter-spacing:.32em;font-size:.82em;color:#e8b84a;margin-bottom:.9em}
+  #calendario .rej{display:grid;grid-template-columns:repeat(7,1fr);row-gap:.25em;flex:1}
+  #calendario .rej span{position:relative;display:flex;align-items:center;justify-content:center;width:2.3em;height:2.3em;margin:auto;font-size:.92em;border-radius:50%}
+  #calendario .rej .sem{color:#b89a68;font-size:.68em;letter-spacing:.08em;height:auto;padding-bottom:.4em}
+  #calendario .pasado{opacity:.38}
+  #calendario .hoy{color:#1a0f05;background:radial-gradient(circle,#ffd77a 0%,#e8b84a 70%);box-shadow:0 0 12px rgba(255,190,80,.75);font-weight:bold}
+  #calendario .marca{cursor:pointer}
+  #calendario .marca{box-shadow:inset 0 0 0 1px rgba(232,184,74,.45)}
+  #calendario .marca i{position:absolute;top:-.45em;right:-.45em;font-style:normal;font-size:.95em;line-height:1}
+  #calendario .marca[data-i="♥"] i{color:#ff6b8a;text-shadow:0 0 6px rgba(255,90,130,.8)}
+  #calendario .nota{text-align:center;font-style:italic;font-size:.82em;color:#fff3dc;margin-top:.8em;min-height:1.2em;opacity:.85}
+  /* Ordenador: tres columnas */
+  body.columnas #izq{left:0;width:28vw}
+  body.columnas #der{right:0;width:28vw;padding:0 2.5vw;gap:4vh}
+  body.columnas #calendario{width:min(21vw,300px);font-size:clamp(11px,1.9vh,15px)}
+  body.columnas #tocadiscos{width:min(23vw,62vh,380px);height:min(23vw,62vh,380px)}
+  /* Celular vertical: apilado */
+  body.apilado #der{display:contents}
+  body.apilado #titulo{position:fixed;top:calc(2.5vh + env(safe-area-inset-top, 0px));left:0;right:0;font-size:clamp(26px,8vw,44px)}
+  body.apilado #frase{position:fixed;top:67vh;left:6vw;right:6vw}
+  body.apilado #calendario{position:fixed;right:3vw;bottom:calc(2vh + env(safe-area-inset-bottom, 0px));width:46vw;height:23vh;font-size:clamp(8px,1.25vh,12px);justify-content:flex-end}
+  body.apilado #calendario .rej span{height:1.85em;width:1.85em}
+  body.apilado #calendario .cab{margin-bottom:.5em}
+  body.apilado #calendario .nota{margin-top:.4em}
+  body.apilado #izq{top:auto;left:3vw;bottom:calc(2vh + env(safe-area-inset-bottom, 0px));width:46vw;height:21vh}
+  body.apilado #tocadiscos{width:min(18vh,40vw);height:min(18vh,40vw)}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="izq"><canvas id="tocadiscos" role="button" aria-label="Tocadiscos: toca para poner música"></canvas><p id="aviso">toca el disco ♪</p></div>
+<div id="der">
+  <h1 id="titulo">Para ti, Princesa</h1>
+  <p id="frase" title="Toca para otra frase"></p>
+  <div id="calendario"></div>
+</div>
+<script>
+/*FRASES-INICIO*/
+const FRASES = [
+  "Enya, eres mi lugar favorito en el mundo.",
+  "Como los girasoles buscan el sol, yo te busco a ti, Enya.",
+  "Enya, contigo hasta los lunes son bonitos.",
+  "Si volviera a empezar, te elegiría otra vez, Enya.",
+  "Enya, tu risa es mi canción favorita.",
+  "Mi princesa Enya, gracias por existir.",
+  "Enya, eres la casualidad más bonita de mi vida.",
+  "Todo es más fácil cuando estás tú, Enya.",
+  "Enya, te quiero hoy más que ayer y menos que mañana.",
+  "Contigo aprendí que el amor también es calma, Enya.",
+  "Enya, eres mi sol en los días nublados.",
+  "Tu nombre suena a hogar, Enya.",
+  "Enya, tienes la llave de todas mis sonrisas.",
+  "Mi corazón tiene tu nombre escrito: Enya.",
+  "Enya, gracias por quererme incluso en mis días grises.",
+  "Si las flores hablaran, dirían tu nombre, Enya.",
+  "Enya, eres mi pensamiento favorito antes de dormir.",
+  "Contigo, Enya, el tiempo se me pasa volando.",
+  "Enya, eres la respuesta a todo lo que pedí.",
+  "Ojalá pudieras verte con mis ojos, Enya.",
+  "Enya, mi mundo es más bonito desde que estás en él.",
+  "Quiero coleccionar amaneceres contigo, Enya.",
+  "Enya, eres mi persona favorita, sin competencia.",
+  "Enya, a tu lado el mundo hace menos ruido.",
+  "Enya, te elijo hoy y todos los días.",
+  "Tu mano en la mía, Enya: eso es todo lo que necesito.",
+  "Enya, eres mi aventura favorita.",
+  "Nadie me ha hecho sentir lo que tú, Enya.",
+  "Enya, a tu lado todo florece.",
+  "Para Enya, la dueña de mi corazón.",
+  "Enya, eres mi mejor decisión.",
+  "Mi lugar seguro tiene nombre: Enya.",
+  "Enya, gracias por cada abrazo que me arregla el día.",
+  "Quiero envejecer a tu lado, Enya.",
+  "Enya, cuando sonríes el mundo se detiene un segundo.",
+  "Hoy también pienso en ti, Enya. Como siempre.",
+  "Enya, tu voz es mi calma.",
+  "Te quiero de aquí a la luna, Enya, ida y vuelta.",
+  "Enya, eres el sueño del que no quiero despertar.",
+  "Mi princesa, mi Enya, mi todo.",
+  "Enya, si me buscas, estoy pensando en ti.",
+  "Contigo, Enya, aprendí a querer bonito.",
+  "Enya, eres poesía sin necesidad de palabras.",
+  "Cada día a tu lado es un regalo, Enya.",
+  "Enya, me haces querer ser mejor persona.",
+  "El girasol tiene al sol; yo te tengo a ti, Enya.",
+  "Enya, tus ojos son mi paisaje favorito.",
+  "Enya, mi corazón late más fuerte cuando te ve.",
+  "No hay distancia que pueda con lo que siento por ti, Enya.",
+  "Enya, eres el abrazo que siempre quiero volver a dar.",
+  "Gracias por llegar a mi vida, Enya.",
+  "Enya, todo lo bonito me recuerda a ti.",
+  "Eres mi hoy y todos mis mañanas, Enya.",
+  "Enya, contigo el silencio también es bonito.",
+  "Te pienso, te extraño, te quiero, Enya.",
+  "Enya, eres mi primer pensamiento al despertar.",
+  "Ojalá todos los caminos me lleven a ti, Enya.",
+  "Enya, eres mi suerte.",
+  "Mi canción favorita es tu nombre: Enya.",
+  "Enya, eres más bonita que todos los girasoles juntos.",
+  "Contigo quiero todo, Enya: lo fácil y lo difícil.",
+  "Enya, me encantas de una forma que no sé explicar.",
+  "Si tuviera un deseo, sería otro día contigo, Enya.",
+  "Enya, eres la luz que se cuela por mi ventana.",
+  "Por ti, Enya, creo en el amor bonito.",
+  "Enya, mi corazón te reconoce aunque cierre los ojos.",
+  "Todo lo que soy te quiere, Enya.",
+  "Enya, eres mi casa.",
+  "Gracias por tu paciencia, tu ternura y tu amor, Enya.",
+  "Enya, quiero ser tu persona favorita también.",
+  "Me gustas en todas tus versiones, Enya.",
+  "Enya, eres mi calma en medio del ruido.",
+  "Te quiero por lo que eres y por lo que soy contigo, Enya.",
+  "Enya, mi princesa, eres lo mejor de mis días.",
+  "Brillas más que el sol, Enya.",
+  "Enya, estas flores giran, pero mi corazón solo gira hacia ti.",
+  "Contigo, Enya, cada día tiene algo especial.",
+  "Enya, eres mi pregunta y mi respuesta.",
+  "Amo cómo dices mi nombre, Enya.",
+  "Enya, contigo quiero escribir nuestra historia.",
+  "Mi amor por ti no tiene fecha de caducidad, Enya.",
+  "Enya, eres la estrella que guía mis noches.",
+  "Hoy te quiero un poquito más, Enya.",
+  "Enya, eres mi felicidad en forma de persona.",
+  "Prometo cuidarte siempre, Enya.",
+  "Enya, eres el motivo de mis suspiros.",
+  "Eres arte, Enya.",
+  "Enya, gracias por hacer de lo simple algo mágico.",
+  "Mi lugar en el mundo es a tu lado, Enya.",
+  "Enya, nunca dejes de sonreír así.",
+  "Cada latido mío dice tu nombre, Enya.",
+  "Enya, te amo. Así, simple y enorme.",
+  "Eres mi sol de cada mañana.",
+  "Te quiero más de lo que las palabras pueden decir.",
+  "Mi corazón es tuyo, princesa.",
+  "Contigo todo tiene sentido.",
+  "Eres mi persona favorita en todo el universo.",
+  "Te amo en todos los idiomas que existen.",
+  "Tu sonrisa me ilumina el día.",
+  "Eres mi hogar.",
+  "Siempre tú.",
+  "Mi princesa.",
+  "Te quiero.",
+  "Eres mi paz.",
+  "Gracias por quererme así.",
+  "Eres lo más bonito que me ha pasado.",
+  "Quiero todas mis mañanas contigo.",
+  "Eres mi alegría.",
+  "Me haces feliz.",
+  "Te elijo.",
+  "Mi amor.",
+  "Eres mi suerte más bonita.",
+  "Tú y yo, siempre.",
+  "Amo cada parte de ti.",
+  "Eres mi motivo para sonreír.",
+  "Pienso en ti a cada rato.",
+  "Eres mi rincón favorito.",
+  "Contigo no me falta nada.",
+  "Mi vida es más bonita contigo.",
+  "Te llevo en el corazón a todas partes.",
+  "Eres mi sueño hecho realidad.",
+  "Me encanta quererte.",
+  "Eres la mejor parte de mis días.",
+  "Tu abrazo es mi lugar favorito.",
+  "Gracias por ser tú.",
+  "Quiero reír contigo toda la vida.",
+  "Eres mi tesoro.",
+  "Mi corazón sonríe cuando te ve.",
+  "Eres magia.",
+  "Tú, siempre tú.",
+  "Te quiero bonito.",
+  "Eres mi calma.",
+  "Contigo aprendí lo que es amar.",
+  "Eres mi casualidad más bonita.",
+  "Tus besos saben a felicidad.",
+  "Eres la persona que siempre quise encontrar.",
+  "Contigo puedo ser quien soy.",
+  "Eres mi refugio.",
+  "Te amo sin condiciones.",
+  "Eres mi mejor regalo.",
+  "Eres el sol que hace florecer mis días.",
+  "Para ti, todas las flores del mundo.",
+  "Mi corazón gira hacia ti, como un girasol hacia el sol.",
+  "Eres mi verano eterno.",
+  "Eres luz.",
+  "Te quiero como el girasol quiere al sol.",
+  "Contigo, hasta lo simple es extraordinario.",
+  "Eres mi lugar seguro.",
+  "Quiero cuidarte siempre.",
+  "Tu felicidad es mi felicidad.",
+  "Me gustas muchísimo.",
+  "Te amo hoy, mañana y siempre.",
+  "Eres mi primera y última sonrisa del día.",
+  "No hay nadie como tú.",
+  "Eres única.",
+  "Mi princesa preciosa.",
+  "Te quiero hasta el infinito.",
+  "Eres el amor de mi vida.",
+  "Gracias por tanto.",
+  "Eres mi inspiración.",
+  "Eres mi estrella favorita.",
+  "Cada día te quiero más.",
+  "Eres mi para siempre.",
+  "Contigo todo es mejor.",
+  "Eres el latido de mi corazón.",
+  "Te amo con todo mi ser.",
+  "Eres mi cielo.",
+  "Eres mi alegría de vivir.",
+  "Eres perfecta para mí.",
+  "Mi mundo eres tú.",
+  "Te pienso todo el tiempo.",
+  "Eres mi mitad.",
+  "Tu amor me hace fuerte.",
+  "Eres mi bendición.",
+  "Eres mi luz en la oscuridad.",
+  "Me robas el aliento.",
+  "Me haces volar.",
+  "Eres mi mejor historia.",
+  "Quiero vivir mil vidas contigo.",
+  "Eres el mejor capítulo de mi vida.",
+  "Mi corazón te pertenece.",
+  "Eres mi dulce tentación.",
+  "Contigo el tiempo vuela.",
+  "Eres mi locura favorita.",
+  "Eres mi paraíso.",
+  "Te adoro.",
+  "Eres mi princesa de cuento.",
+  "Eres la reina de mi corazón.",
+  "Eres mi vitamina diaria.",
+  "Eres mi ilusión.",
+  "Te amo más que ayer.",
+  "Eres mi destino.",
+  "Contigo quiero crecer.",
+  "Eres mi equipo favorito.",
+  "Juntos somos invencibles.",
+  "Eres mi mejor amiga y mi gran amor.",
+  "Tu mirada me desarma.",
+  "Me encanta tu forma de ser.",
+  "Eres mi abrazo favorito.",
+  "Te quiero con el alma.",
+  "Mi lugar favorito es a tu lado.",
+  "Eres todo lo que quiero.",
+  "Eres mi felicidad.",
+  "Eres mi motivo.",
+  "Te amo sin medida.",
+  "Eres mi alma gemela.",
+  "Eres mi sol, mi luna y mis estrellas.",
+  "No imagino mi vida sin ti.",
+  "Tu risa es mi melodía favorita.",
+  "Eres mi ternura.",
+  "Contigo hasta la lluvia es bonita.",
+  "Eres mi rayito de sol.",
+  "Te quiero en mis días buenos y en los malos.",
+  "Eres mi fuerza.",
+  "Eres mi sueño favorito.",
+  "Contigo me siento en casa.",
+  "Eres lo primero en lo que pienso.",
+  "Te quiero a mi lado siempre.",
+  "Eres mi suspiro.",
+  "Eres mi cuento de hadas.",
+  "Eres mi amor bonito.",
+  "Eres mi vida entera.",
+  "Gracias por elegirme.",
+  "Quiero tomarte de la mano para siempre.",
+  "Eres la flor más bonita de mi jardín.",
+  "Floreces y yo contigo.",
+  "Eres primavera todo el año.",
+  "Tus ojos tienen el brillo del sol.",
+  "Quiero ser tu sol cuando todo esté nublado.",
+  "Mi cariño por ti crece cada día.",
+  "Te quiero con locura.",
+  "Eres mi principio y mi final feliz.",
+  "Tu amor es mi refugio.",
+  "Contigo quiero compartirlo todo.",
+  "Eres mi casualidad, mi destino y mi elección.",
+  "Mil gracias por existir.",
+  "Eres mi tranquilidad.",
+  "Me encanta cómo me miras.",
+  "Me siento con suerte de tenerte.",
+  "Contigo soy feliz.",
+  "Eres mi chispa.",
+  "Eres mi sonrisa.",
+  "Mi amor por ti es infinito.",
+  "Eres mi todo.",
+  "Eres el mejor plan.",
+  "Quiero perderme contigo.",
+  "Te quiero en cada versión de mí.",
+  "Eres tan bonita por dentro como por fuera.",
+  "Mi corazón te eligió.",
+  "Me haces bien.",
+  "Eres mi verdad favorita.",
+  "Eres mi hogar en cualquier lugar.",
+  "Contigo aprendí a soñar en grande.",
+  "Eres mi faro.",
+  "Eres mi brújula.",
+  "Te amo con todo lo que soy.",
+  "Eres la razón de mis sonrisas tontas.",
+  "Me gustas más cada día.",
+  "Eres mi cielo azul.",
+  "Tus abrazos curan todo.",
+  "Mi felicidad tiene tu cara.",
+  "Quiero ser tu refugio.",
+  "Siempre contigo.",
+  "Eres preciosa.",
+  "Eres mi rayo de luz.",
+  "Te quiero tal como eres.",
+  "Mi amor, mi vida, mi todo.",
+  "Eres mi alegría diaria.",
+  "Eres mi persona.",
+  "Te amo, princesa.",
+  "Eres el sol de mi jardín.",
+  "«Juntos» es mi palabra favorita.",
+  "Eres mi corazón fuera de mi pecho.",
+  "Contigo quiero todo y para siempre.",
+  "Te quiero más que a nada.",
+  "Eres mi dulzura.",
+  "Eres mi motivo para seguir.",
+  "Eres mi paz interior.",
+  "Tu amor me completa.",
+  "Eres la mejor persona que conozco.",
+  "Eres mi orgullo.",
+  "Te admiro muchísimo.",
+  "Eres valiente, fuerte y preciosa.",
+  "Me inspiras cada día.",
+  "Eres más de lo que soñé.",
+  "Contigo cualquier lugar es el paraíso.",
+  "Eres mi aventura de vida.",
+  "Te quiero en cada latido.",
+  "Me encanta despertar pensando en ti.",
+  "Eres mi «buenos días» favorito.",
+  "Eres mi «buenas noches» favorito.",
+  "Que nunca te falten razones para sonreír.",
+  "Ojalá supieras lo especial que eres.",
+  "Eres extraordinaria.",
+  "Eres mi encanto.",
+  "Me haces sentir que todo está bien.",
+  "Tu amor es mi mejor medicina.",
+  "Eres mi estrella fugaz y mi deseo cumplido.",
+  "Contigo cada momento cuenta.",
+  "Eres mi momento favorito del día.",
+  "Te amo como nunca he amado.",
+  "Mi corazón es tu casa.",
+  "Te quiero de mil maneras.",
+  "Eres mi regalo de la vida.",
+  "Gracias por cada risa compartida.",
+  "Contigo descubrí la felicidad.",
+  "Eres mi ángel.",
+  "Eres mi bonita casualidad.",
+  "Eres mi palabra favorita.",
+  "Mi amor por ti florece cada día.",
+  "Eres un girasol en mi vida.",
+  "Nuestro amor es mi historia favorita.",
+  "Eres la dueña de mis pensamientos.",
+  "Eres la dueña de mis suspiros.",
+  "Tus besos son mi debilidad.",
+  "Eres mi capricho favorito.",
+  "Contigo el mundo es más bonito.",
+  "Quiero bailar contigo toda la vida.",
+  "Eres música para mi alma.",
+  "Eres mi luna llena.",
+  "Te quiero hasta el último rayo de sol.",
+  "Eres mi amanecer.",
+  "Eres mi atardecer favorito.",
+  "Te quiero con todas mis fuerzas.",
+  "Eres mi chica favorita.",
+  "Mi princesa hermosa.",
+  "Eres mi sueño cumplido.",
+  "Contigo el amor es fácil.",
+  "Eres mi certeza.",
+  "Te quiero sin prisa y sin pausa.",
+  "Eres mi motivo para creer en el amor.",
+  "Eres un regalo del cielo.",
+  "Contigo quiero una vida llena de flores.",
+  "Te regalo mi corazón.",
+  "Eres mi mayor tesoro.",
+  "Te quiero más que al sol.",
+  "Eres mi felicidad completa.",
+  "Siempre serás mi princesa.",
+  "Eres mi alma.",
+  "Mi vida empieza contigo.",
+  "Eres mi cómplice.",
+  "Contigo cualquier día es especial.",
+  "Te quiero por siempre jamás.",
+  "Eres mi mayor alegría.",
+  "Eres mi locura bonita.",
+  "Eres mi calma y mi tormenta.",
+  "Me encanta todo de ti.",
+  "Te amo con el corazón entero.",
+  "Eres mi suerte de cada día.",
+  "Eres mi lugar en el mundo.",
+  "Mi amor por ti es eterno.",
+  "Gracias por iluminar mi vida.",
+  "Eres mi canción de amor.",
+  "Eres mi beso favorito.",
+  "Te quiero bajo el sol y bajo la luna.",
+  "Eres el centro de mi mundo.",
+  "Cada flor me recuerda a ti.",
+  "Contigo la vida sabe mejor.",
+  "Eres mi dulce compañía.",
+  "Eres mi melodía.",
+  "Te quiero ahora y siempre.",
+  "Eres mi sonrisa favorita.",
+  "Eres mi corazón.",
+  "Te amo infinitamente.",
+  "Eres lo mejor que tengo."
+];
+/*FRASES-FIN*/
+
+/*PICK-INICIO*/
+// Devuelve un índice 0..n-1 que no haya salido en este dispositivo hasta agotar las n.
+function pickPhrase(n, storage, rnd) {
+  const KEY = 'enya-vistas';
+  let st = { v: [], last: -1 };
+  try {
+    const raw = storage && storage.getItem(KEY);
+    const p = raw ? JSON.parse(raw) : null;
+    if (p && Array.isArray(p.v)) st = { v: p.v.filter(i => Number.isInteger(i) && i >= 0 && i < n), last: Number.isInteger(p.last) ? p.last : -1 };
+  } catch (e) { /* almacenamiento no disponible: se elige al azar */ }
+  if (st.v.length >= n) st.v = [];
+  const seen = new Set(st.v), pool = [];
+  for (let i = 0; i < n; i++) if (!seen.has(i) && i !== st.last) pool.push(i);
+  const pick = pool.length ? pool[Math.floor(rnd() * pool.length) % pool.length] : Math.floor(rnd() * n) % n;
+  st.v.push(pick); st.last = pick;
+  try { storage && storage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* sin memoria entre visitas */ }
+  return pick;
+}
+/*PICK-FIN*/
+
+/*ESCENA-INICIO*/
+// Genera el ramo. Cada vértice: [px,py,pz, r,g,b, nx,ny,nz, flor, rigidez, semilla, tipo]
+// tipo: 0 superficie, 1 pétalo (tiembla), 2 hoja (aletea; semilla = distancia a lo largo de la hoja), 3 polen.
+// rigidez: 0 en la base del tallo -> 1 en la cabeza (cuánto la mueve el viento).
+function buildScene(scale) {
+  const TAU = Math.PI * 2, STRIDE = 13;
+  let _s = 20261206;
+  const rand = () => (_s = (_s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const rnd = (a, b) => a + rand() * (b - a);
+  const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+  const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (v, fb = [0, 0, 1]) => { const l = Math.hypot(v[0], v[1], v[2]); return l < 1e-9 ? fb : [v[0] / l, v[1] / l, v[2] / l]; };
+  const cnt = k => Math.max(1, Math.round(k * scale));
+
+  const PTS = [], LINES = [], HAIRS = [], GLASS = [], PLANTS = [], samples = [];
+  function put(arr, p, c, n, flor, rig, seed, tipo) {
+    arr.push(p[0], p[1], p[2], clamp(c[0]), clamp(c[1]), clamp(c[2]), n[0], n[1], n[2], flor, clamp(rig), seed, tipo);
+  }
+  function point(p, c, n, flor, rig, tipo, every, seed) {
+    const sh = rnd(0.86, 1.12);
+    put(PTS, p, mul(c, sh), norm(n), flor, rig, seed === undefined ? rand() : seed, tipo);
+    if (every && rand() * every < 1) samples.push(PTS.length - STRIDE);
+  }
+  function hair(p, q, c0, c1, n, flor, rig, tipo) {
+    const s = rand(); n = norm(n);
+    put(LINES, p, c0, n, flor, rig, s, tipo); put(LINES, q, c1, n, flor, rig, s, tipo);
+  }
+  function frame(center, axis) {
+    const Z = norm(axis);
+    let X = cross([0, 1, 0], Z); if (Math.hypot(X[0], X[1], X[2]) < 1e-3) X = [1, 0, 0]; X = norm(X);
+    const Y = cross(Z, X);
+    return {
+      Z,
+      dir: p => [X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2], X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2], X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2]],
+      pt: p => add(center, [X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2], X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2], X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2]]),
+    };
+  }
+  // Normal numérica de una superficie f(u,v) -> punto local, orientada hacia `ref`.
+  function surfNormal(f, u, v, ref) {
+    const e = 0.003, P = f(u, v);
+    let n = norm(cross(sub(f(u + e, v), P), sub(f(u, v + e), P)), ref);
+    return dot(n, ref) < 0 ? mul(n, -1) : n;
+  }
+
+  // Pétalo (o bráctea) que sale del borde del disco en el ángulo A del marco local de la cabeza.
+  function petal(fr, flor, o) {
+    const N = 48, AL = new Float32Array(N + 1), UP = new Float32Array(N + 1), PH = new Float32Array(N + 1);
+    let a = 0, z = 0;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, ph = o.cup + o.droop * u * u;
+      AL[i] = a; UP[i] = z; PH[i] = ph;
+      a += Math.cos(ph) * o.L / N; z += Math.sin(ph) * o.L / N;
+    }
+    const d = [Math.cos(o.A), Math.sin(o.A), 0], perp = [-Math.sin(o.A), Math.cos(o.A), 0];
+    const phase = o.id !== undefined ? 1 + o.id : 1 + Math.floor(rand() * 97);   // id único por pétalo
+    const width = u => o.W * 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u), 0.72)), 0.75);
+    const f = (u, v) => {
+      const uc = clamp(u), k = Math.min(N - 1, uc * N | 0), t = uc * N - k;
+      const al = AL[k] + (AL[k + 1] - AL[k]) * t, up = UP[k] + (UP[k + 1] - UP[k]) * t, ph = PH[k] + (PH[k + 1] - PH[k]) * t;
+      const w = width(uc), sv = v * w;
+      // sección: bordes hacia delante y surcos longitudinales
+      const off = 0.12 * w * v * v - 0.012 * o.L * Math.cos(v * Math.PI * 2.5) * smooth(0.05, 0.4, uc);
+      const tw = o.tw * uc, ct = Math.cos(tw), st = Math.sin(tw);
+      const side = sv * ct - off * st, nrm = sv * st + off * ct;
+      // la "normal" de la línea media en el plano (d, Z)
+      const nd = -Math.sin(ph), nz = Math.cos(ph);
+      const R = o.R0 + al + nd * nrm;
+      return [d[0] * R + perp[0] * side, d[1] * R + perp[1] * side, up + nz * nrm + o.z];
+    };
+    for (let i = 0; i < o.n; i++) {
+      // ~28 % de los puntos en el borde: contorno nítido de cada pétalo
+      const edge = rand() < 0.17, u = Math.pow(rand(), 0.9);
+      const v = edge ? (rand() < 0.5 ? -1 : 1) * rnd(0.96, 1) : rnd(-1, 1);
+      let P = f(u, v); const n = surfNormal(f, u, v, [0, 0, 1]);
+      if (o.tipo === 1) {   // volumen carnoso: cara superior e inferior, más grueso en el centro
+        const th = 0.06 * o.L * Math.sqrt(Math.max(0, 1 - v * v)) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.6)), 0.7);
+        P = add(P, mul(n, (rand() < 0.5 ? -0.5 : 0.5) * th * rnd(0.7, 1)));
+      }
+      let c = mix(o.c0, o.c1, smooth(0.0, 0.45, u));
+      c = mix(c, o.c2, smooth(0.6, 1.0, u) * 0.7);
+      c = mul(c, 0.9 + 0.1 * Math.cos(v * Math.PI * 5));
+      if (edge) c = o.tipo === 1 ? mix(c, [1.35, 1.25, 0.75], 0.72) : mul(c, 0.85);   // borde luminoso en pétalos
+      else if (Math.abs(v) < 0.06) c = mix(c, o.c2, 0.35);         // nervio central más claro
+      // pétalos: semilla = fase del pétalo (parte entera) + distancia al disco (parte decimal)
+      point(fr.pt(P), c, fr.dir(n), flor, 1, o.tipo, 40, o.tipo === 1 ? phase + Math.min(u, 0.999) : undefined);
+    }
+    if (o.tipo !== 1) return;
+    // Fleco de filamentos luminosos en el borde y la punta del pétalo
+    for (let i = 0; i < o.hairs; i++) {
+      const u = 0.12 + 0.88 * Math.pow(rand(), 0.7), v = rand() < 0.5 ? -1 : 1;
+      const P = f(u, v), Q = f(Math.min(1.03, u + rnd(-0.02, 0.06)), v * 1.35);
+      let dl = norm(sub(Q, P));
+      dl = norm(add(dl, [rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.3, 0.5)]));
+      const len = o.L * rnd(0.05, 0.11) * (rand() < 0.08 ? 1.8 : 1);
+      const W = fr.pt(P), T = add(W, fr.dir(mul(dl, len)));
+      const n = fr.dir(surfNormal(f, u, v * 0.95, [0, 0, 1])), s = phase + Math.min(u, 0.999);
+      put(HAIRS, W, [1.0, 0.86, 0.45], n, flor, 1, s, 1);
+      put(HAIRS, T, [1.0, 0.97, 0.85], n, flor, 1, s, 1);
+    }
+  }
+
+  function head(fl, center, face, R, open) {
+    const fr = frame(center, face), RD = R * 0.93;
+    // Disco: semillas en espiral de Fibonacci (ángulo áureo)
+    const N = cnt(12000 * Math.pow(R / 0.32, 2));   // más semillas: espirales más nítidas
+    for (let i = 0; i < N; i++) {
+      const rr = RD * Math.sqrt((i + 0.5) / N), th = i * 2.399963, q = rr / RD;
+      const x = rr * Math.cos(th), y = rr * Math.sin(th), h = 0.10 * R * (1 - q * q) + rnd(-0.004, 0.004) * R;
+      let c;
+      if (q < 0.14) c = mix([0.40, 0.40, 0.12], [0.26, 0.17, 0.05], q / 0.14);
+      else c = (i % 34 < 5) ? [0.50, 0.29, 0.08] : (i % 21 < 3 ? [0.33, 0.18, 0.05] : [0.14, 0.07, 0.02]);
+      c = mix(c, [0.88, 0.52, 0.08], smooth(0.8, 0.98, q));
+      c = mix(c, [0.26, 0.36, 0.10], (1 - open) * 0.7);
+      point(fr.pt([x, y, h]), c, fr.dir([0.2 * x / R, 0.2 * y / R, 1]), fl, 1, 0, 0);   // sin hilos sobre el disco
+      if (q > 0.8 && rand() < 0.18 * open) {
+        const p = fr.pt([x, y, h]), tip = fr.pt([x * 1.04, y * 1.04, h + 0.035 * R]);
+        hair(p, tip, [0.85, 0.5, 0.08], [1, 0.85, 0.3], fr.dir([0, 0, 1]), fl, 1, 0);
+      }
+    }
+    // Cáliz: cuenco verde detrás del disco
+    const NC = cnt(2800 * R / 0.32);
+    for (let i = 0; i < NC; i++) {
+      const q = Math.sqrt(rand()), th = rnd(0, TAU), x = R * q * Math.cos(th), y = R * q * Math.sin(th);
+      const z = -0.32 * R * Math.pow(Math.max(0, 1 - q * q), 0.6) - 0.01 * R;
+      const c = mix([0.16, 0.30, 0.07], [0.28, 0.45, 0.12], rand() * 0.6 + 0.2 * q);
+      point(fr.pt([x, y, z]), c, fr.dir([x / (R * R), y / (R * R), z / (0.1 * R * R) - 0.001]), fl, 1, 0, 40);
+    }
+    // Brácteas verdes alrededor del borde, curvadas hacia atrás
+    for (let k = 0; k < 26; k++) {
+      petal(fr, fl, { A: k * TAU / 26 + rnd(-0.1, 0.1), R0: R * 0.8, L: R * rnd(0.4, 0.55), W: R * 0.22, cup: rnd(-0.5, -0.25), droop: rnd(-0.6, -0.2),
+        tw: rnd(-0.3, 0.3), z: -0.06 * R, n: cnt(110), c0: [0.16, 0.32, 0.07], c1: [0.24, 0.42, 0.10], c2: [0.32, 0.48, 0.14], tipo: 0 });
+    }
+    // Pétalos: dos capas (21 detrás, más naranjas; 13 delante, más amarillos)
+    const layers = [
+      { count: 21, off: 0, z: -0.045 * R, L: 1.6 * R, c0: [0.86, 0.42, 0.03], c1: [0.98, 0.64, 0.06], c2: [1.0, 0.76, 0.18] },
+      { count: 13, off: rnd(0, TAU), z: 0.04 * R, L: 1.45 * R, c0: [0.90, 0.50, 0.04], c1: [1.0, 0.76, 0.10], c2: [1.0, 0.86, 0.30] },
+    ];
+    // Capas ordenadas: la delantera siempre más levantada que la trasera, para que no se crucen
+    layers.forEach((ly, li) => { for (let k = 0; k < ly.count; k++) {
+      const cup = li === 0 ? rnd(0.03, 0.05) + (k % 3) * 0.06 : rnd(0.27, 0.31);   // vecinos traseros a distinta altura
+      petal(fr, fl, { id: li * 21 + k, A: ly.off + k * TAU / ly.count + rnd(-0.03, 0.03), R0: R * 0.9, L: ly.L * rnd(0.94, 1.05), W: ly.L * rnd(0.23, 0.258),
+        cup, droop: rnd(-0.3, -0.2), tw: rnd(-0.15, 0.15), z: ly.z, n: cnt(800), hairs: cnt(120),
+        c0: ly.c0, c1: ly.c1, c2: ly.c2, tipo: 1 });
+    } });
+  }
+
+  function stem(fl, base, top, face) {
+    const P1 = [base[0], base[1] + 1.5, base[2]], P2 = sub(top, mul(norm(face), 0.55));
+    const bez = t => { const m = 1 - t; return [0, 1, 2].map(q => m * m * m * base[q] + 3 * m * m * t * P1[q] + 3 * m * t * t * P2[q] + t * t * t * top[q]); };
+    const tan = t => norm(sub(bez(Math.min(1, t + 0.002)), bez(Math.max(0, t - 0.002))), [0, 1, 0]);
+    const N = cnt(3200);
+    for (let i = 0; i < N; i++) {
+      const t = rand(), c = bez(t), T = tan(t);
+      const A = norm(cross(T, [1, 0, 0]), [0, 0, 1]), B = cross(T, A), th = rnd(0, TAU);
+      const n = add(mul(A, Math.cos(th)), mul(B, Math.sin(th))), r = 0.042 - 0.012 * t;
+      const p = add(c, mul(n, r));
+      const col = mix([0.18, 0.34, 0.08], [0.32, 0.50, 0.15], 0.5 + 0.5 * Math.sin(th * 7 + t * 5));
+      point(p, col, n, fl, t, 0, 40);
+      if (i % 7 === 0) hair(p, add(p, add(mul(n, rnd(0.01, 0.025)), mul(T, 0.006))), [0.40, 0.55, 0.25], [0.75, 0.82, 0.6], n, fl, t, 0);
+    }
+    return { at: bez, tan };
+  }
+
+  // Forma de la hoja en el mundo (compartida por el dibujo y por la colocación sin choques)
+  function leafShape(origin, dir, L) {
+    const d = norm(dir), sideV = norm(cross([0, 1, 0], d), [1, 0, 0]), up = norm(cross(d, sideV));
+    const pd = norm(add(d, mul(up, 0.35))), pl = 0.16 * L, S = add(origin, mul(pd, pl));
+    const f = (u, v) => {
+      const w = L * 0.42 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u), 0.6)), 0.85) * (1 + 0.035 * Math.sin(u * 45 + v * 2));
+      const along = u * L - 0.13 * L * Math.pow(Math.abs(v), 1.5) * (1 - smooth(0, 0.35, u));
+      const drop = -0.45 * L * u * u + 0.10 * w * Math.abs(v) + 0.03 * L * Math.sin(u * 9 + v * 3);
+      return [along, v * w, drop];
+    };
+    const toW = p => add(S, add(add(mul(d, p[0]), mul(sideV, p[1])), mul(up, p[2])));
+    return { d, sideV, up, pd, pl, S, f, toW };
+  }
+  function leafSamples(origin, dir, L) {
+    const sh = leafShape(origin, dir, L), out = [];
+    for (let u = 0.05; u <= 1.001; u += 0.1) for (let v = -1; v <= 1.001; v += 0.25) out.push(sh.toW(sh.f(u, v)));
+    for (let t = 0.3; t <= 1.001; t += 0.35) out.push(add(origin, mul(sh.pd, sh.pl * t)));   // peciolo
+    return out;
+  }
+  function leaf(fl, origin, dir, L, rig, id) {   // semilla = 10·id + posición a lo largo de la hoja
+    const { d, sideV, up, pd, pl, S, f, toW } = leafShape(origin, dir, L);
+    for (let i = 0; i < cnt(260); i++) {
+      const t = rand(), th = rnd(0, TAU), n = add(mul(sideV, Math.cos(th)), mul(up, Math.sin(th)));
+      point(add(add(origin, mul(pd, pl * t)), mul(n, 0.011)), [0.24, 0.42, 0.11], n, fl, rig, 2, 0, 10 * id + t * 0.15);
+    }
+    // limbo acorazonado con borde dentado, nervios claros y ondulación (forma en leafShape)
+    const N = cnt(2600 * L / 0.6);
+    for (let i = 0; i < N; i++) {
+      const edge = rand() < 0.16, u = rand();
+      const v = edge ? (rand() < 0.5 ? -1 : 1) * rnd(0.96, 1) : rnd(-1, 1), av = Math.abs(v);
+      const nl = surfNormal(f, u, v, [0, 0, 1]);
+      const n = add(add(mul(d, nl[0]), mul(sideV, nl[1])), mul(up, nl[2]));
+      let c = mix([0.10, 0.27, 0.06], [0.22, 0.44, 0.11], 0.3 + 0.5 * rand() * (1 - av));
+      const fr7 = (u * 7 - av * 3) % 1;
+      if (av < 0.035 || (fr7 > 0 && fr7 < 0.07 && av < 0.9)) c = mix(c, [0.48, 0.62, 0.26], 0.6);
+      if (edge) c = mix(c, [0.9, 1.1, 0.45], 0.7);                  // borde luminoso de la hoja
+      point(toW(f(u, v)), c, n, fl, rig, 2, 40, 10 * id + 0.15 + 0.84 * u);
+    }
+  }
+
+  const CFG = [
+    { head: [-0.77, 0.93, 0.24], face: [-0.50, 0.25, 0.83], R: 0.34, open: 1, base: [-0.05, -3.1, 0.02] },
+    { head: [0.82, 0.31, 0.22], face: [0.75, 0.12, 0.65], R: 0.36, open: 1, base: [0.05, -3.1, 0.03] },
+    { head: [0.02, 1.65, -0.48], face: [0.10, 0.35, -0.93], R: 0.34, open: 1, base: [0.0, -3.1, -0.05] },
+    { head: [-0.12, -0.9, 0.84], face: [-0.14, 0.10, 0.99], R: 0.32, open: 1, base: [0.03, -3.1, 0.06] },
+    { head: [-0.74, 0.0, -0.62], face: [-0.82, 0.06, -0.57], R: 0.33, open: 1, base: [-0.05, -3.1, -0.04] },
+  ];
+  // 1) todos los tallos primero, para que las hojas puedan esquivarlos
+  const STEMS = CFG.map((c, fl) => stem(fl, c.base, sub(c.head, mul(norm(c.face), 0.2 * c.R)), c.face));
+  const stemPts = STEMS.map(st => { const o = []; for (let t = 0.25; t <= 1.001; t += 0.02) o.push(st.at(t)); return o; });
+  // 2) hojas: ángulo áureo, más pequeñas cuanto más abajo, sin tocar otras hojas ni tallos ajenos
+  let leafId = 0; const placed = [];
+  CFG.forEach((c, fl) => {
+    const st = STEMS[fl];
+    [0.45, 0.6, 0.75].forEach((t, k) => {
+      const esc = 0.55 + 0.45 * smooth(0.45, 0.75, t), L = rnd(0.5, 0.6) * esc, o = st.at(t);
+      const otros = [].concat(...stemPts.filter((_, j) => j !== fl));
+      let best = null, bestD = -1;
+      for (let j = 0; j < 24; j++) {
+        const a = (fl * 3 + k) * 2.39996 + 0.4 + j * 0.27, dir = [Math.cos(a), -0.15, Math.sin(a)];
+        const smp = leafSamples(o, dir, L);
+        let dmin = 1e9;
+        for (const p of smp) {
+          for (const q of placed) dmin = Math.min(dmin, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+          for (const q of otros) dmin = Math.min(dmin, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) - 0.04);
+        }
+        if (dmin > bestD) { bestD = dmin; best = { dir, smp }; }
+        if (dmin > 0.12) break;
+      }
+      placed.push(...best.smp);
+      leaf(fl, o, best.dir, L, t, leafId++);
+    });
+  });
+  // 3) cabezas
+  CFG.forEach((c, fl) => {
+    head(fl, c.head, c.face, c.R, c.open);
+    PLANTS.push({ base: c.base.slice(), head: c.head.slice(), R: c.R, open: c.open });
+  });
+
+  // Jarrón de cristal redondeado (superficie de revolución) con agua
+  const VK = [[-3.45, 0.38], [-3.30, 0.60], [-2.95, 0.72], [-2.55, 0.58], [-2.22, 0.30], [-2.05, 0.22], [-1.90, 0.28]];
+  const VT = [];                                   // tabla (y, r) por Catmull-Rom
+  for (let i = 0; i < VK.length - 1; i++) {
+    const p0 = VK[Math.max(0, i - 1)], p1 = VK[i], p2 = VK[i + 1], p3 = VK[Math.min(VK.length - 1, i + 2)];
+    for (let j = 0; j < 40; j++) {
+      const t = j / 40, t2 = t * t, t3 = t2 * t;
+      const cr = q => 0.5 * (2 * p1[q] + (-p0[q] + p2[q]) * t + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * t2 + (-p0[q] + 3 * p1[q] - 3 * p2[q] + p3[q]) * t3);
+      VT.push([cr(0), cr(1)]);
+    }
+  }
+  VT.push(VK[VK.length - 1]);
+  const profile = y => {
+    if (y <= VT[0][0]) return VT[0][1];
+    for (let i = 1; i < VT.length; i++) if (y <= VT[i][0]) { const a = VT[i - 1], b = VT[i]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); }
+    return VT[VT.length - 1][1];
+  };
+  const VASE = { y0: VK[0][0], y1: VK[VK.length - 1][0], waterY: -2.55, profile };
+  function glass(p, c, n, tipo, seed) { put(GLASS, p, c, norm(n), 0, 0, seed, tipo); }
+  for (let i = 0; i < cnt(9000); i++) {              // pared (exterior e interior)
+    const k = rand() * (VT.length - 1), a = VT[Math.floor(k)], b = VT[Math.min(VT.length - 1, Math.floor(k) + 1)], f = k % 1;
+    const y = a[0] + (b[0] - a[0]) * f, r0 = a[1] + (b[1] - a[1]) * f, dr = (b[1] - a[1]) / Math.max(1e-6, b[0] - a[0]);
+    const r = rand() < 0.6 ? r0 : r0 - 0.012, th = rnd(0, TAU);
+    glass([r * Math.cos(th), y, r * Math.sin(th)], [0.75, 0.88, 1.0], [Math.cos(th), -dr, Math.sin(th)], 4, rand());
+  }
+  for (let i = 0; i < cnt(2600); i++) {              // superficie del agua (semilla ≥ 1: destellos)
+    const rr = Math.sqrt(rand()), r = (profile(VASE.waterY) - 0.02) * rr, th = rnd(0, TAU);   // semilla = 1 + radio relativo
+    glass([r * Math.cos(th), VASE.waterY, r * Math.sin(th)], [0.6, 0.82, 1.0], [0, 1, 0], 5, 1 + Math.min(rr, 0.999));
+  }
+  for (let i = 0; i < cnt(2200); i++) {              // volumen del agua (semilla < 1)
+    const y = rnd(VASE.y0 + 0.02, VASE.waterY - 0.01), r = (profile(y) - 0.025) * Math.sqrt(rand()), th = rnd(0, TAU);
+    glass([r * Math.cos(th), y, r * Math.sin(th)], [0.22, 0.42, 0.68], [0, 1, 0], 5, rand());
+  }
+
+  // Hilos tenues entre puntos cercanos de la misma planta
+  const G = 0.3, grid = new Map(), key = (x, y, z) => x + ',' + y + ',' + z;
+  for (const idx of samples) {
+    const k = key(Math.floor(PTS[idx] / G), Math.floor(PTS[idx + 1] / G), Math.floor(PTS[idx + 2] / G));
+    if (!grid.has(k)) grid.set(k, []); grid.get(k).push(idx);
+  }
+  const want = cnt(5000);
+  let made = 0, guard = 0;
+  while (made < want && guard++ < want * 40) {
+    const a = samples[rand() * samples.length | 0];
+    const cell = grid.get(key(Math.floor(PTS[a] / G) + (rand() * 3 | 0) - 1, Math.floor(PTS[a + 1] / G) + (rand() * 3 | 0) - 1, Math.floor(PTS[a + 2] / G) + (rand() * 3 | 0) - 1));
+    if (!cell) continue;
+    const b = cell[rand() * cell.length | 0];
+    if (PTS[a + 9] !== PTS[b + 9]) continue;
+    const dd = Math.hypot(PTS[a] - PTS[b], PTS[a + 1] - PTS[b + 1], PTS[a + 2] - PTS[b + 2]);
+    if (dd < 0.06 || dd > 0.3) continue;
+    const g = rnd(0.35, 0.75), col = [g, g * 0.92, g * 0.8];
+    for (const idx of [a, b]) { const v = PTS.slice(idx, idx + STRIDE); v[3] = col[0]; v[4] = col[1]; v[5] = col[2]; LINES.push(...v); }
+    made++;
+  }
+  return { PTS, LINES, HAIRS, GLASS, PLANTS, VASE };
+}
+/*ESCENA-FIN*/
+
+/*LAYOUT-INICIO*/
+// Disposición según la pantalla. escena: centro (cx, cy), alto h y ancho w como fracción de la ventana.
+function layout(w, h) {
+  if (w / h >= 1.1) return { modo: 'columnas', escena: { cx: 0.5, cy: 0.5, h: 0.92, w: 0.44 } };
+  return { modo: 'apilado', escena: { cx: 0.5, cy: 0.39, h: 0.56, w: 0.96 } };
+}
+/*LAYOUT-FIN*/
+
+/*CAM-INICIO*/
+// Cámara: gira sola; al arrastrar se controla a mano; al soltar conserva la inercia
+// y a los 3 s vuelve con suavidad al giro automático.
+const AUTO = 0.14, P_MIN = -0.5, P_MAX = 0.6;   // vuelta completa ≈ 45 s
+const clampPitch = p => Math.max(P_MIN, Math.min(P_MAX, p));
+function newCamera() { return { yaw: 0, pitch: 0.05, vy: 0, vp: 0, drag: null, idle: 99 }; }
+function stepCamera(cam, dt, t, paused) {
+  if (cam.drag) {
+    // velocidad del arrastre, para la inercia al soltar
+    cam.vy = (cam.yaw - cam.drag.py) / Math.max(dt, 1e-3); cam.vp = (cam.pitch - cam.drag.pp) / Math.max(dt, 1e-3);
+    cam.drag.py = cam.yaw; cam.drag.pp = cam.pitch;
+    return;
+  }
+  cam.idle += dt;
+  const k = Math.pow(0.94, dt * 60);
+  cam.yaw += cam.vy * dt; cam.pitch = clampPitch(cam.pitch + cam.vp * dt); cam.vy *= k; cam.vp *= k;
+  const a = Math.min(1, Math.max(0, (cam.idle - 3) / 2));          // 3 s quieto -> retoma en 2 s
+  if (!paused) cam.yaw += AUTO * dt * a;
+  const target = 0.05 + 0.08 * Math.sin(t * 0.2);
+  cam.pitch += (target - cam.pitch) * (1 - Math.exp(-dt * 0.8)) * a;
+}
+/*CAM-FIN*/
+
+/*CAL-INICIO*/
+// Calendario: equinoccios por la fórmula media de Meeus (Astronomical Algorithms, cap. 27), en UTC.
+const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+function equinoccio(año, cual) {
+  const Y = (año - 2000) / 1000;
+  const jde = cual === 'marzo'
+    ? 2451623.80984 + 365242.37404 * Y + 0.05169 * Y * Y - 0.00411 * Y ** 3 - 0.00057 * Y ** 4
+    : 2451810.21715 + 365242.01767 * Y - 0.11575 * Y * Y + 0.00337 * Y ** 3 + 0.00078 * Y ** 4;
+  return new Date((jde - 2440587.5) * 86400000);
+}
+// Fechas especiales del mes (mes 0-11), en la fecha local de quien lo mira.
+function marcas(año, mes) {
+  const m = new Map();
+  m.set(21, { icono: '♥', texto: 'Nuestro día 21' });
+  const eq = [[equinoccio(año, 'marzo'), 'Primavera en Europa'], [equinoccio(año, 'septiembre'), 'Primavera en América']];
+  for (const [d, texto] of eq) {
+    if (d.getFullYear() !== año || d.getMonth() !== mes) continue;
+    const dia = d.getDate(), previa = m.get(dia);
+    m.set(dia, { icono: '🌻', texto: previa ? texto + ' · ' + previa.texto : texto });
+  }
+  return m;
+}
+// Celdas con lunes primero; null = hueco antes del día 1.
+function mesCalendario(año, mes, hoy) {
+  const mm = marcas(año, mes);
+  const hueco = (new Date(año, mes, 1).getDay() + 6) % 7;
+  const total = new Date(año, mes + 1, 0).getDate();
+  const h0 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime();
+  const celdas = [];
+  for (let i = 0; i < hueco; i++) celdas.push({ dia: null });
+  for (let d = 1; d <= total; d++) {
+    const t = new Date(año, mes, d).getTime();
+    celdas.push({ dia: d, hoy: t === h0, pasado: t < h0, marca: mm.get(d) || null });
+  }
+  return { titulo: MESES[mes] + ' ' + año, celdas };
+}
+function msHastaMedianoche(f) {
+  return new Date(f.getFullYear(), f.getMonth(), f.getDate() + 1).getTime() - f.getTime();
+}
+/*CAL-FIN*/
+
+/*TD-INICIO*/
+// Tocadiscos: el plato acelera a 33⅓ rpm en 1 s y frena en 2 s; el brazo entra o sale en 0,8 s.
+const VEL_33 = 2 * Math.PI * (100 / 3) / 60;
+function nuevoTocadiscos() { return { sonando: false, vel: 0, ang: 0, brazo: 0 }; }
+function alternar(td) { td.sonando = !td.sonando; return td.sonando; }
+function pasoTocadiscos(td, dt) {
+  const hacia = (x, meta, paso) => x < meta ? Math.min(meta, x + paso) : Math.max(meta, x - paso);
+  td.vel = hacia(td.vel, td.sonando ? VEL_33 : 0, (td.sonando ? VEL_33 : VEL_33 / 2) * dt);
+  td.brazo = hacia(td.brazo, td.sonando ? 1 : 0, dt / 0.8);
+  td.ang = (td.ang + td.vel * dt) % (2 * Math.PI);
+}
+/*TD-FIN*/
+
+/*LOFI-INICIO*/
+// Lofi: Fmaj7 – Em7 – Dm7 – Cmaj7 a 72 pulsos por minuto; melodía en Do pentatónica.
+const ACORDES = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]];
+const PENTA = [0, 2, 4, 7, 9];
+const midiAHz = n => 440 * Math.pow(2, (n - 69) / 12);
+const SWING = 0.08;
+// Eventos de un compás; t en pulsos (0-4). Las corcheas a contratiempo se retrasan (swing).
+function patronCompas(compas, rnd) {
+  const ac = ACORDES[compas % 4], sw = k => k / 2 + (k % 2 ? SWING : 0), ev = [];
+  ev.push({ t: 0, tipo: 'bombo' });
+  if (rnd() < 0.6) ev.push({ t: sw(5), tipo: 'bombo' });
+  ev.push({ t: 1, tipo: 'caja' }, { t: 3, tipo: 'caja' });
+  for (let k = 0; k < 8; k++) if (k === 0 || rnd() < 0.85) ev.push({ t: sw(k), tipo: 'charles', fuerte: k % 2 === 0 });
+  ev.push({ t: 0, tipo: 'acorde', notas: ac, dur: 3.9 });
+  ev.push({ t: 0, tipo: 'bajo', nota: ac[0] - 12, dur: 1.8 });
+  if (rnd() < 0.7) ev.push({ t: sw(5), tipo: 'bajo', nota: ac[0] - 12 + (rnd() < 0.5 ? 7 : 12), dur: 1.2 });
+  const escala = [60, 72].flatMap(o => PENTA.map(p => o + p));   // dos octavas desde el Do central
+  let i = Math.floor(rnd() * 5) + 2;                     // paseo suave por la escala
+  const huecos = [1, 2, 3, 4, 5, 6, 7].filter(() => rnd() < 0.38);
+  if (!huecos.length) huecos.push(2);
+  for (const k of huecos) {
+    i = Math.max(0, Math.min(escala.length - 1, i + Math.round((rnd() - 0.5) * 3)));
+    ev.push({ t: sw(k), tipo: 'melodia', nota: escala[i], dur: 0.9 });
+  }
+  return ev;
+}
+/*LOFI-FIN*/
+
+(function disposicion() {
+  const aplicar = () => { document.body.className = layout(innerWidth, innerHeight).modo; };
+  addEventListener('resize', aplicar); aplicar();
+})();
+
+(function calendario() {
+  const el = document.getElementById('calendario');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // Próxima fecha especial (hoy incluido), para la línea de abajo.
+  function proxima(hoy) {
+    for (let k = 0; k < 400; k++) {
+      const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + k);
+      const mk = marcas(d.getFullYear(), d.getMonth()).get(d.getDate());
+      if (mk) return mk.icono + ' ' + mk.texto + (k === 0 ? ' · hoy' : k === 1 ? ' · mañana' : ' · en ' + k + ' días');
+    }
+    return '';
+  }
+  function pintar() {
+    const hoy = new Date();
+    const c = mesCalendario(hoy.getFullYear(), hoy.getMonth(), hoy);
+    let h = '<div class="cab">' + c.titulo + '</div><div class="rej">';
+    for (const s of ['L', 'M', 'X', 'J', 'V', 'S', 'D']) h += '<span class="sem">' + s + '</span>';
+    for (const x of c.celdas) {
+      if (!x.dia) { h += '<span></span>'; continue; }
+      const cls = [x.hoy && 'hoy', x.pasado && 'pasado', x.marca && 'marca'].filter(Boolean).join(' ');
+      h += x.marca
+        ? '<span class="' + cls + '" data-i="' + x.marca.icono + '" title="' + esc(x.marca.texto) + '">' + x.dia + '<i>' + x.marca.icono + '</i></span>'
+        : '<span class="' + cls + '">' + x.dia + '</span>';
+    }
+    const nota = proxima(hoy);
+    el.innerHTML = h + '</div><div class="nota">' + esc(nota) + '</div>';
+    el.dataset.nota = nota;
+    setTimeout(pintar, msHastaMedianoche(new Date()) + 1000);   // cambia de día solo
+  }
+  // Tocar un día marcado muestra su texto (en el celular no hay "title").
+  el.addEventListener('click', e => {
+    const s = e.target.closest('.marca'), n = el.querySelector('.nota');
+    if (!s || !n) return;
+    n.textContent = s.dataset.i + ' ' + s.title;
+    clearTimeout(el._t); el._t = setTimeout(() => { n.textContent = el.dataset.nota; }, 4000);
+  });
+  pintar();
+})();
+
+(function tocadiscos() {
+  const cv = document.getElementById('tocadiscos'), aviso = document.getElementById('aviso');
+  const cx = cv.getContext('2d');
+  if (!cx) return;
+  const td = nuevoTocadiscos();
+  let W = 0, dpr = 1, disco = null, etiqueta = null, quieto = false;
+
+  // Disco y etiqueta se dibujan una vez en lienzos aparte; luego solo se giran.
+  function prepara() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = Math.round(cv.clientWidth * dpr);
+    if (!W) return;
+    cv.width = cv.height = W;
+    const R = W * 0.36;
+    disco = document.createElement('canvas'); disco.width = disco.height = Math.ceil(2 * R);
+    let c = disco.getContext('2d'); c.translate(R, R);
+    c.fillStyle = '#0b0907'; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill();
+    for (let r = R * 0.36; r < R * 0.97; r += Math.max(1, R / 90)) {          // surcos
+      const k = Math.sin(r * 0.9) * 0.5 + 0.5;
+      c.strokeStyle = `rgba(${150 + 60 * k | 0},${110 + 40 * k | 0},60,${0.05 + 0.06 * k})`;
+      c.lineWidth = Math.max(0.6, R / 260); c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke();
+    }
+    for (const f of [0.55, 0.74]) {                                            // separaciones entre canciones
+      c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = R * 0.012; c.beginPath(); c.arc(0, 0, R * f, 0, 7); c.stroke();
+    }
+    c.strokeStyle = 'rgba(232,184,74,.55)'; c.lineWidth = Math.max(1, R / 140);  // borde dorado
+    c.beginPath(); c.arc(0, 0, R * 0.985, 0, 7); c.stroke();
+
+    const r = R * 0.33;
+    etiqueta = document.createElement('canvas'); etiqueta.width = etiqueta.height = Math.ceil(2 * r);
+    c = etiqueta.getContext('2d'); c.translate(r, r);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, '#ffcf4a'); g.addColorStop(1, '#e8961c');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
+    for (let i = 0; i < 16; i++) {                                             // pétalos del girasol
+      c.save(); c.rotate(i * Math.PI / 8);
+      c.fillStyle = i % 2 ? '#ffe27a' : '#ffd23c';
+      c.beginPath(); c.ellipse(0, -r * 0.5, r * 0.11, r * 0.27, 0, 0, 7); c.fill(); c.restore();
+    }
+    c.fillStyle = '#4a2a0c'; c.beginPath(); c.arc(0, 0, r * 0.28, 0, 7); c.fill();
+    c.fillStyle = '#2a1606';
+    for (let i = 0; i < 40; i++) {                                             // semillas
+      const a = i * 2.39996, d = r * 0.26 * Math.sqrt(i / 40);
+      c.beginPath(); c.arc(Math.cos(a) * d, Math.sin(a) * d, r * 0.018, 0, 7); c.fill();
+    }
+    c.fillStyle = '#5a1e10'; c.textAlign = 'center';
+    c.font = `italic ${r * 0.2}px Georgia, serif`;
+    c.fillText('Enya ♥', 0, r * 0.82);
+    c.fillStyle = '#1a0f05'; c.beginPath(); c.arc(0, 0, r * 0.06, 0, 7); c.fill(); // eje
+    quieto = false;
+  }
+
+  function pinta() {
+    const R = W * 0.36, ox = W * 0.45, oy = W * 0.5;
+    cx.clearRect(0, 0, W, W);
+    // base de madera
+    const b = W * 0.04, rr = W * 0.06;
+    const gm = cx.createLinearGradient(0, b, W, W - b);
+    gm.addColorStop(0, '#3a2312'); gm.addColorStop(1, '#1c1008');
+    cx.fillStyle = gm; cx.beginPath(); cx.roundRect ? cx.roundRect(b, b, W - 2 * b, W - 2 * b, rr) : cx.rect(b, b, W - 2 * b, W - 2 * b); cx.fill();
+    cx.strokeStyle = 'rgba(232,184,74,.35)'; cx.lineWidth = Math.max(1, W / 300); cx.stroke();
+    // plato
+    cx.fillStyle = '#2b2b2e'; cx.beginPath(); cx.arc(ox, oy, R * 1.04, 0, 7); cx.fill();
+    // halo cálido cuando suena
+    const on = td.vel / VEL_33;
+    if (on > 0.01) {
+      const gh = cx.createRadialGradient(ox, oy, R * 0.9, ox, oy, R * 1.2);
+      gh.addColorStop(0, `rgba(255,190,80,${0.28 * on})`); gh.addColorStop(1, 'rgba(255,190,80,0)');
+      cx.fillStyle = gh; cx.beginPath(); cx.arc(ox, oy, R * 1.2, 0, 7); cx.fill();
+    }
+    // disco y etiqueta girando
+    cx.save(); cx.translate(ox, oy); cx.rotate(td.ang);
+    cx.drawImage(disco, -disco.width / 2, -disco.height / 2);
+    cx.drawImage(etiqueta, -etiqueta.width / 2, -etiqueta.height / 2);
+    cx.restore();
+    // brillo fijo de la luz sobre los surcos
+    cx.save(); cx.translate(ox, oy);
+    for (const a0 of [-2.2, 0.94]) {
+      const gs = cx.createRadialGradient(0, 0, R * 0.38, 0, 0, R * 0.97);
+      gs.addColorStop(0, 'rgba(255,240,210,0)'); gs.addColorStop(0.6, 'rgba(255,240,210,.10)'); gs.addColorStop(1, 'rgba(255,240,210,0)');
+      cx.fillStyle = gs; cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, R * 0.97, a0, a0 + 0.5); cx.closePath(); cx.fill();
+    }
+    cx.restore();
+    // brazo: pivote arriba a la derecha; de 0 (fuera) a 1 (sobre el disco)
+    const px = W * 0.88, py = W * 0.2, L = W * 0.56;
+    const a = 1.62 + td.brazo * 0.42;                       // ángulo desde el eje x, hacia abajo
+    const hx = px + Math.cos(a) * L, hy = py + Math.sin(a) * L;
+    cx.lineCap = 'round';
+    cx.strokeStyle = '#c9c4bb'; cx.lineWidth = W * 0.016;
+    cx.beginPath(); cx.moveTo(px - Math.cos(a) * W * 0.08, py - Math.sin(a) * W * 0.08); cx.lineTo(hx, hy); cx.stroke();
+    cx.fillStyle = '#8d8780'; cx.beginPath(); cx.arc(px - Math.cos(a) * W * 0.09, py - Math.sin(a) * W * 0.09, W * 0.03, 0, 7); cx.fill();   // contrapeso
+    cx.save(); cx.translate(hx, hy); cx.rotate(a + 0.5);
+    cx.fillStyle = '#e8b84a'; cx.fillRect(-W * 0.018, -W * 0.01, W * 0.036, W * 0.06); cx.restore();       // cápsula
+    cx.fillStyle = '#d8d2c8'; cx.beginPath(); cx.arc(px, py, W * 0.035, 0, 7); cx.fill();
+    cx.fillStyle = '#6b655e'; cx.beginPath(); cx.arc(px, py, W * 0.015, 0, 7); cx.fill();
+    // luz de encendido
+    cx.fillStyle = td.sonando ? '#ffcf4a' : '#4a3a22';
+    cx.shadowColor = '#ffb030'; cx.shadowBlur = td.sonando ? W * 0.03 : 0;
+    cx.beginPath(); cx.arc(W * 0.12, W * 0.88, W * 0.016, 0, 7); cx.fill(); cx.shadowBlur = 0;
+  }
+
+  let t0 = performance.now();
+  function cuadro(t) {
+    const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+    const antes = td.vel + td.brazo;
+    pasoTocadiscos(td, dt);
+    const mueve = td.vel > 0 || td.brazo !== 0 && td.brazo !== 1 || td.vel + td.brazo !== antes;
+    if (W && (mueve || !quieto)) { pinta(); quieto = !mueve; }
+    requestAnimationFrame(cuadro);
+  }
+
+  cv.addEventListener('click', () => {
+    const suena = alternar(td);
+    aviso.classList.add('fuera');
+    // La música escucha este evento; se emite dentro del toque (iOS lo exige para el audio).
+    cv.dispatchEvent(new CustomEvent('tocadiscos', { detail: { sonando: suena } }));
+  });
+  addEventListener('resize', prepara);
+  prepara();
+  requestAnimationFrame(cuadro);
+})();
+
+// Motor de la lofi. Solo arranca dentro de un toque: los navegadores bloquean el audio automático.
+function MotorLofi() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const PULSO = 60 / 72, ANTELACION = 0.1, VOL = 0.35;
+  let ctx = null, maestro, rhodes, eco, ruido, vinilo = null, reloj = null, apagar = null, compas = 0, proximo = 0;
+
+  function prepara() {
+    ctx = new AC();
+    maestro = ctx.createGain(); maestro.gain.value = 0;
+    const calido = ctx.createBiquadFilter(); calido.type = 'lowpass'; calido.frequency.value = 5200;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+    maestro.connect(calido).connect(comp).connect(ctx.destination);
+    // eco suave para el piano y la melodía
+    eco = ctx.createDelay(1); eco.delayTime.value = PULSO * 0.75;
+    const realim = ctx.createGain(); realim.gain.value = 0.32;
+    const humedo = ctx.createGain(); humedo.gain.value = 0.22;
+    eco.connect(realim).connect(eco); eco.connect(humedo).connect(maestro);
+    // piano eléctrico: paso bajo a 1800 Hz y trémolo
+    const pb = ctx.createBiquadFilter(); pb.type = 'lowpass'; pb.frequency.value = 1800; pb.Q.value = 0.4;
+    const trem = ctx.createGain(); trem.gain.value = 0.85;
+    const lfo = ctx.createOscillator(), prof = ctx.createGain();
+    lfo.frequency.value = 4.2; prof.gain.value = 0.15; lfo.connect(prof).connect(trem.gain); lfo.start();
+    pb.connect(trem); trem.connect(maestro); trem.connect(eco);
+    rhodes = pb;
+    // ruido blanco compartido (batería)
+    ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+
+  const env = (g, t, pico, ataque, caida, fin) => {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(pico, t + ataque);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, pico * caida), fin);
+    g.gain.linearRampToValueAtTime(0, fin + 0.08);
+  };
+  function nota(n, t, dur, vol, destino, tipo2) {
+    const g = ctx.createGain(); g.connect(destino);
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
+    o1.type = 'sine'; o1.frequency.value = midiAHz(n);
+    o2.type = tipo2 || 'triangle'; o2.frequency.value = midiAHz(n) * 2.001; g2.gain.value = 0.18;
+    o1.connect(g); o2.connect(g2).connect(g);
+    env(g, t, vol, 0.012, 0.25, t + dur);
+    for (const o of [o1, o2]) { o.start(t); o.stop(t + dur + 0.1); }
+  }
+  function golpe(tipo, t, fuerte) {
+    const g = ctx.createGain(); g.connect(maestro);
+    if (tipo === 'bombo') {
+      const o = ctx.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+      o.connect(g); env(g, t, 0.85, 0.004, 0.01, t + 0.42); o.start(t); o.stop(t + 0.5);
+      return;
+    }
+    const s = ctx.createBufferSource(); s.buffer = ruido;
+    const f = ctx.createBiquadFilter();
+    if (tipo === 'caja') { f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.7; env(g, t, 0.32, 0.003, 0.02, t + 0.2); }
+    else { f.type = 'highpass'; f.frequency.value = 7000; env(g, t, fuerte ? 0.07 : 0.045, 0.002, 0.02, t + 0.05); }
+    s.connect(f).connect(g); s.start(t, Math.random() * 0.5); s.stop(t + 0.3);
+  }
+  function crepitar() {
+    const len = ctx.sampleRate * 3, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.012 + (Math.random() < 0.0006 ? (Math.random() * 2 - 1) * 0.7 : 0);
+    const s = ctx.createBufferSource(); s.buffer = b; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3500;
+    const g = ctx.createGain(); g.gain.value = 0.16;
+    s.connect(f).connect(g).connect(maestro); s.start();
+    return s;
+  }
+  function programa() {
+    const ant = document.hidden ? 1.5 : ANTELACION;          // en segundo plano el reloj va lento
+    while (proximo < ctx.currentTime + ant) {
+      for (const e of patronCompas(compas, Math.random)) {
+        const t = proximo + e.t * PULSO;
+        if (e.tipo === 'acorde') e.notas.forEach((n, i) => nota(n, t + i * 0.012, e.dur * PULSO, 0.09, rhodes));
+        else if (e.tipo === 'bajo') nota(e.nota, t, e.dur * PULSO, 0.26, maestro, 'sine');
+        else if (e.tipo === 'melodia') nota(e.nota, t, e.dur * PULSO, 0.07, rhodes);
+        else golpe(e.tipo, t, e.fuerte);
+      }
+      compas++; proximo += 4 * PULSO;
+    }
+  }
+
+  this.iniciar = function () {
+    if (!AC) return;
+    if (!ctx) prepara();
+    ctx.resume && ctx.resume();
+    // iOS: un sonido vacío dentro del toque desbloquea el audio
+    const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);
+    clearTimeout(apagar);
+    const t = ctx.currentTime;
+    maestro.gain.cancelScheduledValues(t); maestro.gain.setValueAtTime(maestro.gain.value, t);
+    maestro.gain.linearRampToValueAtTime(VOL, t + 2);
+    if (!vinilo) vinilo = crepitar();
+    if (!reloj) { proximo = t + 0.15; reloj = setInterval(programa, 25); programa(); }
+  };
+  this.parar = function () {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    maestro.gain.cancelScheduledValues(t); maestro.gain.setValueAtTime(maestro.gain.value, t);
+    maestro.gain.linearRampToValueAtTime(0, t + 1.6);
+    clearTimeout(apagar);
+    apagar = setTimeout(() => {
+      clearInterval(reloj); reloj = null;
+      if (vinilo) { vinilo.stop(); vinilo = null; }
+      ctx.suspend && ctx.suspend();
+    }, 1800);
+  };
+}
+
+(function musica() {
+  const cv = document.getElementById('tocadiscos');
+  let motor = null;                                              // uno solo, aunque se toque mil veces
+  cv.addEventListener('tocadiscos', e => {
+    try {
+      if (!motor) motor = new MotorLofi();
+      e.detail.sonando ? motor.iniciar() : motor.parar();
+    } catch (err) { /* sin audio: el tocadiscos sigue girando en silencio */ }
+  });
+})();
+
+(function frases() {
+  const el = document.getElementById('frase');
+  let store = null; try { store = window.localStorage; } catch (e) { }
+  function showPhrase(i) {
+    el.classList.remove('visible');
+    setTimeout(() => { el.textContent = FRASES[i]; el.classList.add('visible'); }, el.textContent ? 900 : 400);
+  }
+  el.addEventListener('click', () => showPhrase(pickPhrase(FRASES.length, store, Math.random)));
+  showPhrase(pickPhrase(FRASES.length, store, Math.random));
+})();
+</script>
+<script>
+(function girasoles() {
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { antialias: true, alpha: false });
+if (!gl) { cv.style.display = 'none'; return; }
+
+const MOVIL = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || Math.min(screen.width, screen.height) < 700;
+const ESCALA = MOVIL ? 0.4 : 1;
+const scene = buildScene(ESCALA);
+const PLANTS = scene.PLANTS, NP = PLANTS.length;
+
+// Movimiento compartido por la pasada de sombras y la de color.
+const COMMON = `
+attribute vec3 aPos, aCol, aNor; attribute vec4 aInf;
+uniform mat3 uR; uniform float uT, uGust;
+uniform vec3 uBase[5], uHead[5], uSway[5];
+uniform vec3 uLc, uLx, uLy, uCen;   // luz y su base en espacio de cámara; centro de la escena
+vec3 P, N;
+mat3 rotXZ(float ax, float az) {
+  float cx = cos(ax), sx = sin(ax), cz = cos(az), sz = sin(az);
+  return mat3(cz, sz, 0.0, -sz, cz, 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, cx, sx, 0.0, -sx, cx);
+}
+void animate() {
+  int k = int(aInf.x + 0.5); float rig = aInf.y, seed = aInf.z, tipo = aInf.w;
+  vec3 base = vec3(0.0), head = vec3(0.0), sw = vec3(0.0);
+  for (int i = 0; i < 5; i++) { if (i == k) { base = uBase[i]; head = uHead[i]; sw = uSway[i]; } }
+  P = aPos; N = aNor;
+  if (tipo > 0.5 && tipo < 1.5) {                       // pétalos: ondulan despacio, más hacia la punta
+    float u = fract(seed), ph = floor(seed);
+    P += N * u * u * ((0.014 + 0.012 * uGust) * sin(uT * 1.5 + ph * 0.7) + 0.005 * sin(uT * 2.6 + ph * 1.9));
+  }
+  else if (tipo > 1.5) P += N * fract(seed) * fract(seed) * (0.018 + 0.02 * uGust) * sin(uT * 1.7 + seed * 2.0 + float(k) * 1.7);
+  mat3 Rn = rotXZ(sw.z * smoothstep(0.88, 1.0, rig), 0.0);   // cabeceo de la cabeza
+  P = head + Rn * (P - head); N = Rn * N;
+  float r2 = rig * rig; mat3 Rs = rotXZ(sw.x * r2, sw.y * r2);   // balanceo desde la base del tallo
+  P = base + Rs * (P - base); N = Rs * N;
+}
+vec3 lightSpace(vec3 q) { vec3 s = q - uCen; return vec3(dot(s, uLx), dot(s, uLy), dot(s, uLc)) / 3.4; }
+`;
+const PACK = `
+vec4 packD(float d) { vec4 e = fract(vec4(1.0, 255.0, 65025.0, 16581375.0) * d); return e - e.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0); }
+float unpackD(vec4 c) { return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
+`;
+const HP = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+`;
+// Pasada 1: profundidad vista desde la luz (mapa de sombras)
+const VS_SOMBRA = COMMON + `
+uniform float uSPs; varying float vD;
+void main() {
+  animate();
+  vec3 l = lightSpace(uR * P);
+  vD = 0.5 - 0.5 * l.z;
+  gl_Position = vec4(l.x, l.y, -l.z, 1.0);
+  gl_PointSize = uSPs;
+}`;
+const FS_SOMBRA = HP + PACK + `varying float vD; void main() { gl_FragColor = packD(vD); }`;
+// Pasada 2: color con luz clave, contraluz, brillo, contorno luminoso y sombras
+const VS = COMMON + `
+uniform float uF, uAsp, uPs, uAlpha, uBias, uYOff, uGlow, uWaterY; uniform vec2 uC;
+varying vec3 vAmb, vDir, vSh; varying float vA;
+void main() {
+  animate();
+  if (aInf.w > 4.5 && aInf.z >= 1.0) P.y += 0.006 * sin(uT * 1.8 + P.x * 9.0 + P.z * 7.0);   // la superficie del agua se mece
+  float tipo = aInf.w, fina = step(0.5, tipo);           // pétalos y hojas
+  vec3 q = uR * P, nq = normalize(uR * N);
+  if (nq.z < 0.0) nq = -nq;                               // la cara que mira a la cámara
+  float d = dot(nq, uLc);
+  vec3 key = vec3(1.0, 0.92, 0.78) * 1.2;
+  vec3 amb = aCol * (0.23 + 0.08 * nq.y);
+  vec3 dir = aCol * key * max(d, 0.0);
+  dir += aCol * vec3(1.0, 0.72, 0.3) * 0.5 * max(-d, 0.0) * fina;        // luz que atraviesa a contraluz
+  vec3 h = normalize(uLc + vec3(0.0, 0.0, 1.0));
+  dir += key * pow(max(dot(nq, h), 0.0), 28.0) * (0.12 + 0.25 * fina);  // brillo
+  float rim = pow(1.0 - nq.z, 4.0);
+  vec3 rimC = tipo > 1.5 ? vec3(0.7, 0.95, 0.35) : vec3(1.0, 0.82, 0.4);
+  amb += rimC * rim * 0.42 * fina;                                          // contorno luminoso
+  float fog = mix(1.0, 0.55, smoothstep(-0.5, 2.0, -q.z));
+  vAmb = (amb + aCol * uGlow) * fog; vDir = dir * fog;
+  if (tipo > 3.5) {                                       // cristal (4) y agua (5)
+    float fr = pow(1.0 - nq.z, 2.0), sp = pow(max(dot(nq, h), 0.0), 60.0);
+    if (tipo < 4.5) {
+      float sx = dot(normalize(vec2(nq.x, nq.z) + 1e-4), normalize(vec2(h.x, h.z) + 1e-4));   // franja vertical de reflejo
+      vAmb = vec3(0.75, 0.9, 1.0) * (0.01 + 1.25 * fr * fr) + vec3(1.0) * (sp * 1.4 + pow(max(sx, 0.0), 90.0) * 1.3);
+    }
+    else if (aInf.z >= 1.0) vAmb = aCol * (0.18 + 1.4 * smoothstep(0.9, 1.0, fract(aInf.z))) + vec3(1.0, 0.97, 0.85) * 1.1 * pow(0.5 + 0.5 * sin(uT * 2.3 + P.x * 23.0 + P.z * 19.0 + aInf.z * 40.0), 30.0);
+    else vAmb = aCol * 0.16;
+    vDir = vec3(0.0);
+  } else if (P.y < uWaterY + 0.65) {                      // dentro del jarrón; bajo el agua, más oscuro y azulado
+    float under = clamp((uWaterY - P.y) / 0.6, 0.0, 1.0), k = mix(0.82, 0.32, under);
+    vAmb = vAmb * k + vec3(0.02, 0.06, 0.11) * under; vDir *= k * mix(vec3(1.0), vec3(0.55, 0.8, 1.0), under);
+  }
+  vec3 l = lightSpace(q);
+  vSh = vec3(l.x * 0.5 + 0.5, l.y * 0.5 + 0.5, 0.5 - 0.5 * l.z);
+  float w = 6.0 - q.z;
+  gl_Position = vec4(q.x * uF / uAsp + uC.x * w, (q.y + uYOff) * uF + uC.y * w, (-q.z * 0.15 - uBias) * w, w);
+  gl_PointSize = uPs * 6.0 / w * (tipo > 3.5 ? 0.85 : 1.0);
+  vA = uAlpha;
+}`;
+const FS = HP + PACK + `
+uniform sampler2D uShadow; uniform float uTexel, uSBias;
+varying vec3 vAmb, vDir, vSh; varying float vA;
+float tap(vec2 o) { return vSh.z - uSBias > unpackD(texture2D(uShadow, vSh.xy + o * uTexel)) ? 0.0 : 1.0; }
+void main() {
+  float s = 0.25 * (tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0)) + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0)));
+  gl_FragColor = vec4(min(vAmb + vDir * mix(0.3, 1.0, s), vec3(1.0)), vA);
+}`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const UNIS = ['uR', 'uT', 'uGust', 'uBase', 'uHead', 'uSway', 'uLc', 'uLx', 'uLy', 'uCen',
+  'uSPs', 'uGlow', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uYOff', 'uShadow', 'uTexel', 'uSBias', 'uWaterY', 'uC'];
+function program(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const loc = {}; for (const n of ['aPos', 'aCol', 'aNor', 'aInf']) loc[n] = gl.getAttribLocation(p, n);
+  const U = {}; for (const n of UNIS) U[n] = gl.getUniformLocation(p, n);
+  return { p, loc, U };
+}
+const PRG = program(VS, FS), SOM = program(VS_SOMBRA, FS_SOMBRA);
+
+function buf(arr) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return { b, n: arr.length / 13 }; }
+const B = { pts: buf(scene.PTS), lines: buf(scene.LINES), hairs: buf(scene.HAIRS), glass: buf(scene.GLASS) };
+function bind(o, loc) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, o.b); const S = 52;
+  for (const [n, size, off] of [['aPos', 3, 0], ['aCol', 3, 12], ['aNor', 3, 24], ['aInf', 4, 36]]) {
+    if (loc[n] < 0) continue;
+    gl.enableVertexAttribArray(loc[n]); gl.vertexAttribPointer(loc[n], size, gl.FLOAT, false, S, off);
+  }
+}
+for (const pr of [PRG, SOM]) {
+  gl.useProgram(pr.p);
+  gl.uniform3fv(pr.U.uBase, new Float32Array(PLANTS.flatMap(p => p.base)));
+  gl.uniform3fv(pr.U.uHead, new Float32Array(PLANTS.flatMap(p => p.head)));
+}
+
+// Mapa de sombras (profundidad codificada en RGBA: funciona en cualquier WebGL 1)
+const SM = MOVIL ? 1024 : 2048;
+const smTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, smTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SM, SM, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+const smDepth = gl.createRenderbuffer();
+gl.bindRenderbuffer(gl.RENDERBUFFER, smDepth);
+gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SM, SM);
+const smFbo = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, smFbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, smTex, 0);
+gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, smDepth);
+const SOMBRAS = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+// Luz clave fija respecto a quien mira: arriba, a la derecha y por delante
+const v3n = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+const LC = v3n([0.55, 0.62, 0.56]);
+const LX = v3n([LC[2], 0, -LC[0]]);                                     // cross((0,1,0), LC)
+const LY = [LC[1] * LX[2] - LC[2] * LX[1], LC[2] * LX[0] - LC[0] * LX[2], LC[0] * LX[1] - LC[1] * LX[0]];
+const CENTRO = [0, -0.5, 0];
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+}
+addEventListener('resize', resize); resize();
+
+// Ráfagas: pulsos suaves cada ~7 y ~9 s
+const gust = t => Math.pow(0.5 + 0.5 * Math.sin(t * 0.62), 6) + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.43 + 2.0), 8);   // continua, sin saltos
+const PHASE = PLANTS.map((p, i) => i * 1.93 + 0.4);
+const sway = new Float32Array(NP * 3);
+
+function common(pr, t, R, cen) {
+  const U = pr.U;
+  gl.useProgram(pr.p);
+  gl.uniformMatrix3fv(U.uR, false, R);
+  gl.uniform3fv(U.uSway, sway);
+  gl.uniform1f(U.uT, t); gl.uniform1f(U.uGust, gust(t));
+  gl.uniform3fv(U.uLc, LC); gl.uniform3fv(U.uLx, LX); gl.uniform3fv(U.uLy, LY); gl.uniform3fv(U.uCen, cen);
+}
+
+function render(t, R) {
+  for (let k = 0; k < NP; k++) {
+    const tk = t - PLANTS[k].head[0] * 0.5, ph = PHASE[k], g = gust(tk);
+    const w = 0.4 * Math.sin(0.45 * tk + ph) + 0.15 * Math.sin(1.05 * tk + 1 + ph) + 0.8 * g;
+    sway[k * 3] = (0.4 * Math.sin(0.37 * tk + 2 * ph) + 0.25 * g) * 0.03;
+    sway[k * 3 + 1] = -w * 0.045;
+    sway[k * 3 + 2] = 0.03 * Math.sin(0.8 * tk + ph) + 0.035 * g;
+  }
+  const cen = [0, 1, 2].map(i => R[i] * CENTRO[0] + R[3 + i] * CENTRO[1] + R[6 + i] * CENTRO[2]);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.depthMask(true);
+
+  // 1) sombras
+  gl.bindFramebuffer(gl.FRAMEBUFFER, smFbo); gl.viewport(0, 0, SM, SM);
+  gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (SOMBRAS) {
+    common(SOM, t, R, cen);
+    gl.uniform1f(SOM.U.uSPs, SM / 6.8 * (MOVIL ? 0.02 : 0.013));
+    bind(B.pts, SOM.loc); gl.drawArrays(gl.POINTS, 0, B.pts.n);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+
+  // 2) color
+  const asp = cv.width / cv.height, U = PRG.U;
+  gl.clearColor(0.03, 0.016, 0.007, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  common(PRG, t, R, cen);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, smTex);
+  gl.uniform1i(U.uShadow, 0); gl.uniform1f(U.uTexel, 1 / SM); gl.uniform1f(U.uSBias, 0.012);
+  gl.uniform1f(U.uAsp, asp);
+  const lay = layout(innerWidth, innerHeight).escena;   // el ramo ocupa su hueco: alto 6 u (jarrón incluido), radio 1,25 u
+  gl.uniform1f(U.uF, Math.min(2 * lay.h, lay.w * asp * 6 / 1.25));
+  gl.uniform2f(U.uC, 2 * lay.cx - 1, 1 - 2 * lay.cy);
+  gl.uniform1f(U.uWaterY, scene.VASE.waterY);
+  gl.uniform1f(U.uYOff, 0.45);                                  // centro vertical del ramo con jarrón
+  gl.uniform1f(U.uPs, Math.max(1.6, Math.min(cv.height, cv.width * 1.2) / 900 * 2.5) * (MOVIL ? 1.3 : 1));
+  gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0); gl.uniform1f(U.uGlow, 0);
+  bind(B.pts, PRG.loc); gl.drawArrays(gl.POINTS, 0, B.pts.n);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.uniform1f(U.uAlpha, 0.3); gl.uniform1f(U.uBias, 0.004);
+  bind(B.lines, PRG.loc); gl.drawArrays(gl.LINES, 0, B.lines.n);
+  gl.uniform1f(U.uAlpha, 0.58); gl.uniform1f(U.uGlow, 0.54);     // fleco luminoso de los pétalos
+  bind(B.hairs, PRG.loc); gl.drawArrays(gl.LINES, 0, B.hairs.n);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.uniform1f(U.uAlpha, 0.85); gl.uniform1f(U.uGlow, 0);   // cristal y agua: brillo aditivo
+  bind(B.glass, PRG.loc); gl.drawArrays(gl.POINTS, 0, B.glass.n);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+}
+
+const SENS = 0.008, cam = newCamera();
+cv.addEventListener('pointerdown', e => {
+  cam.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, py: cam.yaw, pp: cam.pitch };
+  cam.vy = cam.vp = 0; cam.idle = 0;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) { }
+});
+cv.addEventListener('pointermove', e => {
+  const d = cam.drag; if (!d || d.id !== e.pointerId) return;
+  cam.yaw += (e.clientX - d.x) * SENS; cam.pitch = clampPitch(cam.pitch + (e.clientY - d.y) * SENS);
+  d.x = e.clientX; d.y = e.clientY;
+});
+const endDrag = e => { if (cam.drag && cam.drag.id === e.pointerId) { cam.drag = null; cam.idle = 0; } };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('webglcontextlost', e => e.preventDefault());
+cv.addEventListener('webglcontextrestored', () => location.reload());
+let paused = false;
+addEventListener('keydown', e => { if (e.key === ' ') { paused = !paused; e.preventDefault(); } });
+
+let t = 0, last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!paused) t += dt;
+  stepCamera(cam, dt, t, paused);
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cx = Math.cos(cam.pitch), sx = Math.sin(cam.pitch);
+  render(t, [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy]);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
