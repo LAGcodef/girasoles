@@ -22,6 +22,16 @@
   #aviso.fuera{opacity:0;animation:none}
   @keyframes latido{0%,100%{opacity:.45}50%{opacity:1}}
   body.apilado #aviso{margin-top:.4em;font-size:11px}
+  #cabecera{display:flex;flex-direction:column;align-items:center;gap:4vh}
+  #volumen{display:flex;align-items:center;gap:.6em;margin-top:1em;color:#e8b84a;opacity:.8;transition:opacity .4s}
+  #volumen:hover,#volumen:focus-within{opacity:1}
+  #volumen svg{width:18px;height:18px;fill:currentColor;flex:none}
+  #volumen input{-webkit-appearance:none;appearance:none;width:min(14vw,190px);height:22px;margin:0;background:transparent;cursor:pointer;touch-action:manipulation}
+  #volumen input::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:linear-gradient(90deg,#e8b84a var(--v,84%),rgba(232,184,74,.25) var(--v,84%))}
+  #volumen input::-moz-range-track{height:2px;border-radius:2px;background:rgba(232,184,74,.25)}
+  #volumen input::-moz-range-progress{height:2px;background:#e8b84a}
+  #volumen input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-6px;border-radius:50%;border:0;background:#ffd77a;box-shadow:0 0 10px rgba(255,190,80,.8)}
+  #volumen input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:0;background:#ffd77a;box-shadow:0 0 10px rgba(255,190,80,.8)}
   #tocadiscos{display:block;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
   #calendario{box-sizing:border-box;color:#f3e3c3;font:13px/1 Georgia,'Times New Roman',serif;user-select:none;-webkit-user-select:none;
     display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
@@ -43,22 +53,30 @@
   body.columnas #tocadiscos{width:min(23vw,62vh,380px);height:min(23vw,62vh,380px)}
   /* Celular vertical: apilado */
   body.apilado #der{display:contents}
-  body.apilado #titulo{position:fixed;top:calc(2.5vh + env(safe-area-inset-top, 0px));left:0;right:0;font-size:clamp(26px,8vw,44px)}
-  body.apilado #frase{position:fixed;top:67vh;left:6vw;right:6vw}
+  body.apilado #cabecera{position:fixed;top:calc(2vh + env(safe-area-inset-top, 0px));left:5vw;right:5vw;gap:1vh;pointer-events:none}
+  body.apilado #frase{pointer-events:auto;height:4.2em;min-height:0;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,4vw,18px)}
+  body.apilado #titulo{font-size:clamp(26px,8vw,44px)}
   body.apilado #calendario{position:fixed;right:3vw;bottom:calc(2vh + env(safe-area-inset-bottom, 0px));width:46vw;height:23vh;font-size:clamp(8px,1.25vh,12px);justify-content:flex-end}
   body.apilado #calendario .rej span{height:1.85em;width:1.85em}
   body.apilado #calendario .cab{margin-bottom:.5em}
   body.apilado #calendario .nota{margin-top:.4em}
-  body.apilado #izq{top:auto;left:3vw;bottom:calc(2vh + env(safe-area-inset-bottom, 0px));width:46vw;height:21vh}
-  body.apilado #tocadiscos{width:min(18vh,40vw);height:min(18vh,40vw)}
+  body.apilado #izq{top:auto;left:3vw;bottom:calc(2vh + env(safe-area-inset-bottom, 0px));width:46vw;height:23vh;justify-content:flex-end}
+  body.apilado #volumen{margin-top:.2em}
+  body.apilado #volumen input{width:26vw;height:26px}
+  body.apilado #volumen input::-webkit-slider-thumb{width:18px;height:18px;margin-top:-8px}
+  body.apilado #tocadiscos{width:min(15vh,38vw);height:min(15vh,38vw)}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div id="izq"><canvas id="tocadiscos" role="button" aria-label="Tocadiscos: toca para poner música"></canvas><p id="aviso">toca el disco ♪</p></div>
+<div id="izq"><canvas id="tocadiscos" role="button" aria-label="Tocadiscos: toca para poner música"></canvas><p id="aviso">toca el disco ♪</p>
+  <label id="volumen" title="Volumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg><input type="range" min="0" max="1" step="0.01" aria-label="Volumen de la música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></label>
+</div>
 <div id="der">
-  <h1 id="titulo">Para ti, Princesa</h1>
-  <p id="frase" title="Toca para otra frase"></p>
+  <header id="cabecera">
+    <h1 id="titulo">Para ti, Princesa</h1>
+    <p id="frase" title="Toca para otra frase"></p>
+  </header>
   <div id="calendario"></div>
 </div>
 <script>
@@ -764,6 +782,12 @@ function layout(w, h) {
   if (w / h >= 1.1) return { modo: 'columnas', escena: { cx: 0.5, cy: 0.5, h: 0.92, w: 0.44 } };
   return { modo: 'apilado', escena: { cx: 0.5, cy: 0.39, h: 0.56, w: 0.96 } };
 }
+// Celular: el ramo se ajusta al hueco real entre la cabecera (título y frase) y la fila de abajo, en píxeles.
+function escenaEntre(arriba, abajo, H) {
+  const top = arriba / H + 0.01, bot = abajo / H - 0.01;
+  const h = Math.max(0.1, bot - top);
+  return { cx: 0.5, cy: h > bot - top ? (top + bot) / 2 : top + h / 2, h, w: 0.96 };
+}
 /*LAYOUT-FIN*/
 
 /*CAM-INICIO*/
@@ -849,6 +873,13 @@ const ACORDES = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 
 const PENTA = [0, 2, 4, 7, 9];
 const midiAHz = n => 440 * Math.pow(2, (n - 69) / 12);
 const SWING = 0.08;
+// Volumen: el deslizador va de 0 a 1; la ganancia crece al cuadrado (el oído percibe así).
+const VOL_MAX = 0.5, VOL_INICIAL = 0.84;
+const ganancia = v => VOL_MAX * Math.pow(Math.max(0, Math.min(1, v)), 2);
+function leeVolumen(store) {
+  try { const x = parseFloat(store.getItem('enya-volumen')); if (x >= 0 && x <= 1) return x; } catch (e) { }
+  return VOL_INICIAL;
+}
 // Eventos de un compás; t en pulsos (0-4). Las corcheas a contratiempo se retrasan (swing).
 function patronCompas(compas, rnd) {
   const ac = ACORDES[compas % 4], sw = k => k / 2 + (k % 2 ? SWING : 0), ev = [];
@@ -871,9 +902,21 @@ function patronCompas(compas, rnd) {
 }
 /*LOFI-FIN*/
 
+let escenaActual = null;                 // hueco del ramo; lo lee el dibujo de las flores
 (function disposicion() {
-  const aplicar = () => { document.body.className = layout(innerWidth, innerHeight).modo; };
+  const aplicar = () => {
+    const l = layout(innerWidth, innerHeight);
+    document.body.className = l.modo;
+    escenaActual = l.escena;
+    if (l.modo === 'apilado') {
+      const arriba = document.getElementById('cabecera').getBoundingClientRect().bottom;
+      const abajo = Math.min(document.getElementById('izq').getBoundingClientRect().top,
+                             document.getElementById('calendario').getBoundingClientRect().top);
+      escenaActual = escenaEntre(arriba, abajo, innerHeight);
+    }
+  };
   addEventListener('resize', aplicar); aplicar();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(aplicar);
 })();
 
 (function calendario() {
@@ -1040,7 +1083,8 @@ function patronCompas(compas, rnd) {
 // Motor de la lofi. Solo arranca dentro de un toque: los navegadores bloquean el audio automático.
 function MotorLofi() {
   const AC = window.AudioContext || window.webkitAudioContext;
-  const PULSO = 60 / 72, ANTELACION = 0.1, VOL = 0.35;
+  const PULSO = 60 / 72, ANTELACION = 0.1;
+  let objetivo = ganancia(VOL_INICIAL), sonando = false;
   let ctx = null, maestro, rhodes, eco, ruido, vinilo = null, reloj = null, apagar = null, compas = 0, proximo = 0;
 
   function prepara() {
@@ -1126,12 +1170,22 @@ function MotorLofi() {
     clearTimeout(apagar);
     const t = ctx.currentTime;
     maestro.gain.cancelScheduledValues(t); maestro.gain.setValueAtTime(maestro.gain.value, t);
-    maestro.gain.linearRampToValueAtTime(VOL, t + 2);
+    maestro.gain.linearRampToValueAtTime(objetivo, t + 2);
+    sonando = true;
     if (!vinilo) vinilo = crepitar();
     if (!reloj) { proximo = t + 0.15; reloj = setInterval(programa, 25); programa(); }
   };
+  // Cambia el volumen al momento (sin chasquidos) si está sonando; si no, queda para la próxima vez.
+  this.volumen = function (v) {
+    objetivo = ganancia(v);
+    if (!ctx || !sonando) return;
+    const t = ctx.currentTime;
+    maestro.gain.cancelScheduledValues(t); maestro.gain.setValueAtTime(maestro.gain.value, t);
+    maestro.gain.linearRampToValueAtTime(objetivo, t + 0.12);
+  };
   this.parar = function () {
     if (!ctx) return;
+    sonando = false;
     const t = ctx.currentTime;
     maestro.gain.cancelScheduledValues(t); maestro.gain.setValueAtTime(maestro.gain.value, t);
     maestro.gain.linearRampToValueAtTime(0, t + 1.6);
@@ -1147,9 +1201,19 @@ function MotorLofi() {
 (function musica() {
   const cv = document.getElementById('tocadiscos');
   let motor = null;                                              // uno solo, aunque se toque mil veces
+  let store = null; try { store = window.localStorage; } catch (e) { }
+  const barra = document.querySelector('#volumen input');
+  let vol = leeVolumen(store);
+  const pinta = () => { barra.value = vol; barra.style.setProperty('--v', (vol * 100) + '%'); };
+  pinta();
+  barra.addEventListener('input', () => {
+    vol = parseFloat(barra.value); pinta();
+    try { store && store.setItem('enya-volumen', String(vol)); } catch (e) { }
+    if (motor) motor.volumen(vol);
+  });
   cv.addEventListener('tocadiscos', e => {
     try {
-      if (!motor) motor = new MotorLofi();
+      if (!motor) { motor = new MotorLofi(); motor.volumen(vol); }
       e.detail.sonando ? motor.iniciar() : motor.parar();
     } catch (err) { /* sin audio: el tocadiscos sigue girando en silencio */ }
   });
@@ -1375,7 +1439,7 @@ function render(t, R) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, smTex);
   gl.uniform1i(U.uShadow, 0); gl.uniform1f(U.uTexel, 1 / SM); gl.uniform1f(U.uSBias, 0.012);
   gl.uniform1f(U.uAsp, asp);
-  const lay = layout(innerWidth, innerHeight).escena;   // el ramo ocupa su hueco: alto 6 u (jarrón incluido), radio 1,25 u
+  const lay = escenaActual || layout(innerWidth, innerHeight).escena;   // el ramo ocupa su hueco: alto 6 u (jarrón incluido), radio 1,25 u
   gl.uniform1f(U.uF, Math.min(2 * lay.h, lay.w * asp * 6 / 1.25));
   gl.uniform2f(U.uC, 2 * lay.cx - 1, 1 - 2 * lay.cy);
   gl.uniform1f(U.uWaterY, scene.VASE.waterY);
